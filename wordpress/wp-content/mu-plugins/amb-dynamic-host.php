@@ -145,22 +145,30 @@ function amb_host_rewrite_rules() {
 }
 
 /**
- * Заменить сохранённый адрес на адрес текущего запроса.
+ * Сделать адреса в разметке относительными (от корня сайта).
  *
- * @param string $html Разметка.
+ * Так превью не зависит от того, какой домен и порт реально видит браузер:
+ * стили, картинки и ссылки всегда грузятся с того же адреса, что и страница.
+ *
+ * @param string $html Разметка или адрес.
  * @return string
  */
 function amb_rewrite_hosts( $html ) {
 	list( $origins, $target ) = amb_host_rewrite_rules();
 
-	if ( '' === $target ) {
-		return $html;
+	foreach ( $origins as $origin ) {
+		if ( ! $origin ) {
+			continue;
+		}
+		// сначала «схлопываем» самый частый вариант с корнем,
+		// чтобы получить /path, а не //path
+		$html = str_replace( $origin . '/', '/', $html );
+		$html = str_replace( $origin, '', $html );
 	}
 
-	foreach ( $origins as $origin ) {
-		if ( $origin && $origin !== $target ) {
-			$html = str_replace( $origin, $target, $html );
-		}
+	if ( '' !== $target ) {
+		// адрес сайта без пути (canonical, og:url, JSON-LD) → корень
+		$html = str_replace( 'content=""', 'content="/"', $html );
 	}
 
 	return $html;
@@ -174,6 +182,11 @@ function amb_rewrite_hosts( $html ) {
 function amb_start_host_buffer() {
 	// В Playground PHP_SAPI тоже 'cli', поэтому ориентируемся на наличие Host.
 	if ( empty( $_SERVER['HTTP_HOST'] ) ) {
+		return;
+	}
+
+	// REST и фиды отдают абсолютные адреса по спецификации — их не трогаем.
+	if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
 		return;
 	}
 
@@ -201,3 +214,18 @@ add_filter( 'wp_safe_redirect_fallback', 'amb_rewrite_host_redirect', 999 );
 if ( ! amb_is_loopback_host() && empty( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && ! empty( $_SERVER['HTTP_HOST'] ) ) {
 	$_SERVER['HTTPS'] = 'on';
 }
+
+/**
+ * На стенде запрещаем кэшировать HTML: правки должны быть видны сразу.
+ *
+ * @return void
+ */
+function amb_dev_no_cache_headers() {
+	if ( function_exists( 'wp_get_environment_type' ) && 'production' === wp_get_environment_type() ) {
+		return;
+	}
+
+	header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' );
+	header( 'Pragma: no-cache' );
+}
+add_action( 'send_headers', 'amb_dev_no_cache_headers', 99 );

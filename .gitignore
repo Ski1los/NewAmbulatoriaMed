@@ -1,0 +1,38 @@
+# зависимости
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# локальный WordPress (скачивается скриптом, не коммитим ядро)
+.wp-runtime/
+wordpress/wp-content/uploads/
+wordpress/wp-content/upgrade/
+wordpress/wp-content/cache/
+
+# локальная конфигурация и секреты
+.env
+.env.*
+!.env.example
+wp-config.php
+deploy/.env
+agent/config.yml
+agent/.env
+
+# отчёты агента и служебные файлы
+agent/reports/
+agent/.state/
+reports/
+*.log
+debug.log
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# собранные артефакты
+dist/

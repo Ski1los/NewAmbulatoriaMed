@@ -76,3 +76,25 @@ function amb_dynamic_site_url( $value, $option ) {
 }
 add_filter( 'option_home', 'amb_dynamic_site_url', 20, 2 );
 add_filter( 'option_siteurl', 'amb_dynamic_site_url', 20, 2 );
+
+/**
+ * Не уводить на «канонический» хост, если стенд открыт по другому адресу.
+ *
+ * WordPress хранит абсолютный home (WP_HOME), поэтому запрос по превью-домену
+ * иначе получает 301 на сохранённый адрес — и это ломает превью.
+ *
+ * @param string|false $redirect  Куда редиректить.
+ * @param string       $requested Запрошенный адрес.
+ * @return string|false
+ */
+function amb_skip_host_canonical( $redirect, $requested ) {
+	$home_host    = wp_parse_url( home_url( '/' ), PHP_URL_HOST );
+	$request_host = isset( $_SERVER['HTTP_HOST'] ) ? strtolower( (string) $_SERVER['HTTP_HOST'] ) : '';
+
+	if ( $home_host && $request_host && strtolower( $home_host ) !== $request_host ) {
+		return false;
+	}
+
+	return $redirect;
+}
+add_filter( 'redirect_canonical', 'amb_skip_host_canonical', 10, 2 );

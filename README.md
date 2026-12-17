@@ -88,12 +88,32 @@ dist/                                          собранный пакет д�
 
 ## Дизайн
 
-* палитра: глубокий хвойный `#0a6a63`, мятный фон, тёплый акцент;
-* крупная типографика, максимум воздуха, никаких «медицинских» стоковых коллажей;
-* первый экран услуги: цена, 6 преимуществ, звонок;
-* калькулятор стоимости, липкое оглавление, блоки МКБ-10 и литературы — как на
-  референсе `ambulatoriamed.ru/new/vyvod-iz-zapoya_ambulatoria_zdorovya.html`;
-* адаптив от 360 px, тап-зоны ≥ 44 px, контраст AA.
+Дизайн сайта — точная копия референса `ambulatoriamed.ru/new/vyvod-iz-zapoya`
+(файл, присланный заказчиком). Она стала **главной страницей и шаблоном** для
+остальных страниц услуг.
+
+* шаблон: `templates/ref.php` (Template Name «Референс — страница услуги»);
+* шапка и подвал референса: `parts/ref/header.html`, `parts/ref/footer.html`;
+* полный CSS референса без `@font-face`: `assets/css/ref.css` (1,2 МБ);
+* изображения референса: `assets/ref/` (48 файлов + 4 hero-баннера страниц);
+* разметка страниц: `content/ref/<slug>.html`, список страниц — `content/ref/index.json`;
+* главная = `/vyvod-iz-zapoya/` (`front: true` в `content/ref/index.json`).
+
+Страницы в этом дизайне: главная (вывод из запоя), `/kodirovanie-ot-alkogolya/`,
+`/lechenie-alkogolizma/`, `/narkologicheskaya-pomosch/`,
+`/lechenie-psihicheskih-rasstroystv/`. Остальные страницы (`/vrachi/`, `/ceny/`,
+`/otzyvy/`, `/news/` и т. д.) пока в прежнем дизайне темы.
+
+### Как собрать/обновить страницы референса
+
+```bash
+.venv/bin/pip install beautifulsoup4            # один раз
+.venv/bin/python scripts/build-ref-pages.py     # content/ref/*.html + index.json
+npm run dev:reset                               # пересоздать базу и залить страницы
+```
+
+Тексты страниц (h1, калькулятор, прайс, FAQ, статья, МКБ, точечные правки общих
+блоков) лежат в `scripts/ref-pages.json` — правится без вёрстки.
 
 ## Приватность и безопасность
 

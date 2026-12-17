@@ -1,116 +1,108 @@
 <?php
 /**
- * Отдельная запись (новость, статья блога).
+ * Отдельная запись (статья блога, новость) в дизайне референса.
  *
  * @package ambulatoria
  */
 
 defined( 'ABSPATH' ) || exit;
 
-get_header();
-amb_breadcrumbs();
-?>
+amb_ref_document_start();
 
-<article id="post-<?php the_ID(); ?>" <?php post_class( 'amb-section' ); ?>>
-	<div class="amb-container">
-		<div class="article-layout">
-			<div>
-				<header style="margin-bottom:28px">
-					<div class="post-card__meta" style="margin-bottom:12px">
+while ( have_posts() ) :
+	the_post();
+
+	$content = amb_ref_format_article( get_the_content() );
+	$content = apply_filters( 'the_content', $content );
+	$related = get_posts(
+		array(
+			'numberposts'      => 3,
+			'post__not_in'     => array( get_the_ID() ),
+			'suppress_filters' => false,
+		)
+	);
+	?>
+	<main class="main">
+		<article>
+
+			<section class="intro intro_service">
+				<div class="content">
+					<nav class="intro__breadcrambs" style="margin-top: 25px;" aria-label="Breadcrumb">
+						<ul itemscope itemtype="https://schema.org/BreadcrumbList">
+							<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+								<a href="/" itemprop="item"><span itemprop="name">Клиника Амбулатория здоровья в Омске</span></a>
+								<meta itemprop="position" content="1" />
+							</li>
+							<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+								<a href="<?php echo esc_url( get_permalink( (int) get_option( 'page_for_posts' ) ) ); ?>" itemprop="item"><span itemprop="name">Блог</span></a>
+								<meta itemprop="position" content="2" />
+							</li>
+							<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+								<span itemprop="name"><?php the_title(); ?></span>
+								<link itemprop="item" href="<?php the_permalink(); ?>" />
+								<meta itemprop="position" content="3" />
+							</li>
+						</ul>
+					</nav>
+
+					<h1 class="intro__title intro__title_service" style="max-width:900px;"><?php the_title(); ?></h1>
+					<p style="color:#8b98a9;font-size:15px;margin:0 0 6px;">
+						<?php echo esc_html( get_the_date( 'd.m.Y' ) ); ?>
 						<?php
 						$cats = get_the_category();
-						if ( $cats ) :
-							?>
-							<a class="badge badge--brand" href="<?php echo esc_url( get_category_link( $cats[0] ) ); ?>"><?php echo esc_html( $cats[0]->name ); ?></a>
-						<?php endif; ?>
-						<span><?php echo esc_html( amb_date() ); ?></span>
-						<span>·</span>
-						<span><?php echo esc_html( amb_reading_time() ); ?> чтения</span>
-					</div>
-					<h1><?php the_title(); ?></h1>
-					<?php if ( has_excerpt() ) : ?>
-						<p class="amb-lead"><?php echo esc_html( get_the_excerpt() ); ?></p>
-					<?php endif; ?>
-				</header>
-
-				<?php if ( has_post_thumbnail() ) : ?>
-					<figure style="margin:0 0 28px">
-						<?php the_post_thumbnail( 'amb-wide', array( 'style' => 'border-radius:18px;width:100%' ) ); ?>
-					</figure>
-				<?php endif; ?>
-
-				<div class="prose">
-					<?php the_content(); ?>
+						if ( $cats ) {
+							echo ' · ' . esc_html( $cats[0]->name );
+						}
+						?>
+					</p>
 				</div>
+			</section>
 
-				<div class="article-meta" style="margin-top:36px">
-					<div class="author-chip">
-						<span class="author-chip__avatar" aria-hidden="true">ЕБ</span>
-						<span class="author-chip__text">
-							<b><?php echo esc_html( get_the_author() ?: 'Батурин Евгений Владимирович' ); ?></b>
-							<span>врач психиатр-нарколог, психотерапевт, к.м.н.</span>
-						</span>
-					</div>
-					<div class="article-meta__meta">
-						<span><?php echo amb_icon( 'calendar', 15 ); ?>Обновлено <?php echo esc_html( get_the_modified_date( 'd.m.Y' ) ); ?></span>
-						<span><?php echo amb_icon( 'shield', 15 ); ?>Материал проверен врачом</span>
+			<?php if ( has_post_thumbnail() ) : ?>
+				<div class="content" style="margin-bottom:32px;">
+					<div style="border-radius:16px;overflow:hidden;max-height:460px;">
+						<?php the_post_thumbnail( 'large', array( 'style' => 'width:100%;height:auto;display:block;' ) ); ?>
 					</div>
 				</div>
+			<?php endif; ?>
 
-				<nav class="pagination" aria-label="Навигация по записям" style="justify-content:space-between">
-					<?php
-					$prev = get_previous_post();
-					$next = get_next_post();
-					?>
-					<?php if ( $prev ) : ?>
-						<a class="page-numbers" href="<?php echo esc_url( get_permalink( $prev ) ); ?>" style="width:auto">← <?php echo esc_html( wp_trim_words( $prev->post_title, 6 ) ); ?></a>
-					<?php endif; ?>
-					<?php if ( $next ) : ?>
-						<a class="page-numbers" href="<?php echo esc_url( get_permalink( $next ) ); ?>" style="width:auto"><?php echo esc_html( wp_trim_words( $next->post_title, 6 ) ); ?> →</a>
-					<?php endif; ?>
-				</nav>
-			</div>
-
-			<aside class="article-layout__aside">
-				<div class="toc" data-amb-toc>
-					<div class="toc__head"><?php echo amb_icon( 'doc', 18 ); ?> Содержание</div>
-					<ol></ol>
+			<section class="text-section text-block">
+				<div class="content">
+					<div class="container">
+						<?php echo $content; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					</div>
 				</div>
+			</section>
 
-				<div class="aside-card aside-card--cta">
-					<h3>Нужна помощь сейчас?</h3>
-					<p>Позвоните — врач ответит круглосуточно.</p>
-					<a class="aside-card__phone" href="<?php echo esc_url( amb_phone_href() ); ?>" data-amb-goal="call"><?php echo esc_html( amb_phone() ); ?></a>
-					<a class="btn btn--white btn--sm btn--block" href="<?php echo esc_url( amb_phone_href() ); ?>" data-amb-goal="call">Вызвать врача</a>
+			<section class="section-offset" id="sec-article-cta">
+				<div class="content">
+					<div style="background:#f4fbf9;border:1px solid #d9eeea;border-radius:18px;padding:32px;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+						<div style="flex:1;min-width:260px;">
+							<p style="margin:0 0 8px;font-size:22px;font-weight:800;color:#0a3f3a;">Нужна помощь специалиста?</p>
+							<p style="margin:0;color:#546b7a">Консультация врача-нарколога бесплатная и круглосуточная. Перезвоним в течение 5 минут.</p>
+						</div>
+						<button class="button button_red button_large popup-btn" data-path="popup-intro"
+							data-title="Получить консультацию" data-popuptype="consultation">Получить консультацию</button>
+					</div>
 				</div>
+			</section>
 
-				<div class="aside-card">
-					<h3>Читайте также</h3>
-					<?php
-					$related = new WP_Query( array(
-						'post__not_in'   => array( get_the_ID() ),
-						'posts_per_page' => 3,
-						'no_found_rows'  => true,
-					) );
-					if ( $related->have_posts() ) :
-						echo '<ul style="list-style:none;margin:0;padding:0;display:grid;gap:10px">';
-						while ( $related->have_posts() ) :
-							$related->the_post();
-							printf(
-								'<li style="margin:0"><a href="%s" style="font-size:0.9rem;font-weight:600;text-decoration:none">%s</a></li>',
-								esc_url( get_permalink() ),
-								esc_html( get_the_title() )
-							);
-						endwhile;
-						echo '</ul>';
-						wp_reset_postdata();
-					endif;
-					?>
-				</div>
-			</aside>
-		</div>
-	</div>
-</article>
+			<?php if ( $related ) : ?>
+				<section class="section-offset doctors">
+					<div class="content doctors__content">
+						<h2 class="section-title doctors__title content-table-title"><span>Читайте также</span></h2>
+						<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px;align-items:stretch;">
+							<?php foreach ( $related as $related_post ) : ?>
+								<?php amb_ref_post_card( $related_post->ID ); ?>
+							<?php endforeach; ?>
+						</div>
+					</div>
+				</section>
+			<?php endif; ?>
 
-<?php
-get_footer();
+		</article>
+	</main>
+	<?php
+endwhile;
+
+amb_ref_document_end();

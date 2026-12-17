@@ -316,6 +316,86 @@ def t_text(p: dict) -> str:
 </section>"""
 
 
+
+def _cards(kind: str) -> list[str]:
+    """Клонирует карточки врачей/отзывов из секций референса."""
+    source = SECTIONS[SEC["doctors" if kind == "doctors" else "reviews"]]
+    soup = BeautifulSoup(source, "html.parser")
+    selector = ".doctors__card" if kind == "doctors" else ".reviews__item"
+    cards = []
+    for card in soup.select(selector):
+        classes = [c for c in card.get("class", []) if c not in ("swiper-slide", "change-item")]
+        if classes:
+            card["class"] = classes
+        else:
+            del card["class"]
+        card["style"] = "height:auto;display:flex;flex-direction:column;"
+        cards.append(str(card))
+    return cards
+
+
+GRID = (
+    "display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));"
+    "gap:22px;align-items:stretch;"
+)
+
+
+def t_doctors_grid(p: dict) -> str:
+    cards = "\n".join(_cards("doctors"))
+    return f"""<section class="section-offset doctors" id="sec-doctors">
+  <div class="content doctors__content">
+    <h2 class="section-title doctors__title content-table-title">
+      <span>{p['grid_title']}</span>
+    </h2>
+    <p style="max-width:760px;margin:0 auto 26px;text-align:center;color:#58667e">{p.get('grid_lead', '')}</p>
+    <div style="{GRID}">
+{cards}
+    </div>
+  </div>
+</section>"""
+
+
+def t_reviews_grid(p: dict) -> str:
+    cards = "\n".join(_cards("reviews"))
+    return f"""<section class="reviews section-offset" id="sec-reviews">
+  <div class="content">
+    <h2 class="section-title content-table-title">
+      <span>{p.get('grid_title', 'Отзывы пациентов и их родственников')}</span>
+    </h2>
+    <p style="max-width:760px;margin:0 auto 26px;text-align:center;color:#58667e">{p.get('grid_lead', '')}</p>
+    <div style="{GRID}">
+{cards}
+    </div>
+  </div>
+</section>"""
+
+
+def t_price_groups(p: dict) -> str:
+    blocks = []
+    for i, group in enumerate(p["price_groups"]):
+        blocks.append(t_price_table({"price_table_title": group["title"], "price_table": group["rows"]}))
+    return "\n".join(blocks)
+
+
+def t_contacts(p: dict) -> str:
+    cards = []
+    for item in p["contacts"]:
+        cards.append(
+            f"""<div style="background:#fff;border:1px solid #e1e8ed;border-radius:14px;padding:24px;">
+      <p style="margin:0 0 8px;color:#8b98a9;font-size:13px;text-transform:uppercase;letter-spacing:.04em">{item['label']}</p>
+      <div style="margin:0;font-size:19px;line-height:1.45;color:#1f2d3d">{item['value']}</div>
+    </div>"""
+        )
+    return f"""<section class="section-offset" id="sec-contacts">
+  <div class="content">
+    <h2 class="section-title content-table-title"><span>{p['contacts_title']}</span></h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;margin-top:8px">
+{''.join(cards)}
+    </div>
+  </div>
+</section>"""
+
+
 def t_details(p: dict) -> str:
     soup = BeautifulSoup(SECTIONS[SEC["details"]], "html.parser")
     soup.select_one(".details__title span").string = p["details"]["title"]
@@ -379,6 +459,14 @@ def render(p: dict) -> str:
             blocks.append(t_text(p))
         elif key == "details":
             blocks.append(t_details(p))
+        elif key == "doctors_grid":
+            blocks.append(t_doctors_grid(p))
+        elif key == "reviews_grid":
+            blocks.append(t_reviews_grid(p))
+        elif key == "price_groups":
+            blocks.append(t_price_groups(p))
+        elif key == "contacts":
+            blocks.append(t_contacts(p))
         else:
             idx = SEC[key]
             blocks.append(SECTIONS[idx])

@@ -47,6 +47,11 @@ function amb_is_ref_page() {
 		return $front_id && 'templates/ref.php' === get_page_template_slug( $front_id );
 	}
 
+	// Лента статей, отдельная запись и архивы — тоже в дизайне референса.
+	if ( is_home() || is_singular( 'post' ) || is_category() || is_tag() || is_archive() ) {
+		return true;
+	}
+
 	return false;
 }
 
@@ -116,6 +121,19 @@ function amb_ref_assets() {
 		AMB_URI . '/assets/css/ref.css',
 		array(),
 		amb_asset_version( 'assets/css/ref.css' )
+	);
+
+	wp_add_inline_style(
+		'amb-ref',
+		'.header a.is-current,.footer a.is-current{color:#9e0618!important;font-weight:700;}'
+	);
+
+	wp_enqueue_script(
+		'amb-ref-nav',
+		AMB_URI . '/assets/js/ref-nav.js',
+		array(),
+		amb_asset_version( 'assets/js/ref-nav.js' ),
+		true
 	);
 }
 add_action( 'wp_enqueue_scripts', 'amb_ref_assets', 99 );

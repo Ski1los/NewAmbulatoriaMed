@@ -1,0 +1,39 @@
+{
+  "pages": [
+    {
+      "slug": "vyvod-iz-zapoya",
+      "title": "Вывод из запоя в Омске",
+      "file": "vyvod-iz-zapoya.html",
+      "front": true,
+      "menu_order": 1
+    },
+    {
+      "slug": "kodirovanie-ot-alkogolya",
+      "title": "Кодирование от алкоголизма в Омске",
+      "file": "kodirovanie-ot-alkogolya.html",
+      "front": false,
+      "menu_order": 2
+    },
+    {
+      "slug": "lechenie-alkogolizma",
+      "title": "Лечение алкоголизма в Омске",
+      "file": "lechenie-alkogolizma.html",
+      "front": false,
+      "menu_order": 3
+    },
+    {
+      "slug": "narkologicheskaya-pomosch",
+      "title": "Наркологическая помощь в Омске",
+      "file": "narkologicheskaya-pomosch.html",
+      "front": false,
+      "menu_order": 4
+    },
+    {
+      "slug": "lechenie-psihicheskih-rasstroystv",
+      "title": "Лечение психических расстройств в Омске",
+      "file": "lechenie-psihicheskih-rasstroystv.html",
+      "front": false,
+      "menu_order": 5
+    }
+  ]
+}

@@ -18,6 +18,7 @@ require_once AMB_DIR . '/inc/customizer.php';
 require_once AMB_DIR . '/inc/content-types.php';
 require_once AMB_DIR . '/inc/blocks.php';
 require_once AMB_DIR . '/inc/shortcodes.php';
+require_once AMB_DIR . '/inc/reference.php';
 require_once AMB_DIR . '/inc/seo.php';
 require_once AMB_DIR . '/inc/seed.php';
 

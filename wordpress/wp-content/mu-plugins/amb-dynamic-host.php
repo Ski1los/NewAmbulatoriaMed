@@ -249,6 +249,10 @@ function amb_inline_theme_css() {
 		return;
 	}
 
+	if ( function_exists( 'amb_is_ref_page' ) && amb_is_ref_page() ) {
+		return;
+	}
+
 	$file = get_theme_file_path( 'style.css' );
 
 	if ( ! file_exists( $file ) ) {

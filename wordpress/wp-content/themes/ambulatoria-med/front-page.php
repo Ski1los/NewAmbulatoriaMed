@@ -10,9 +10,15 @@
 
 defined( 'ABSPATH' ) || exit;
 
-get_header();
-
 $front_id = (int) get_option( 'page_on_front' );
+
+// Если главной назначен шаблон референса — рендерим его напрямую.
+if ( $front_id && 'templates/ref.php' === get_page_template_slug( $front_id ) ) {
+	include get_theme_file_path( 'templates/ref.php' );
+	return;
+}
+
+get_header();
 
 if ( $front_id && get_post_status( $front_id ) === 'publish' ) {
 	$query = new WP_Query( array(

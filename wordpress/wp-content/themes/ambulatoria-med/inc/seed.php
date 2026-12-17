@@ -277,6 +277,9 @@ function amb_seed_all() {
 	// Чистим демо-контент WordPress (Hello world, Sample Page).
 	amb_seed_cleanup();
 
+	// Страницы в дизайне референса.
+	amb_seed_ref_pages();
+
 	// Меню.
 	amb_seed_menu( $ids );
 
@@ -287,6 +290,60 @@ function amb_seed_all() {
 		'pages' => count( $ids ),
 		'front' => (int) get_option( 'page_on_front' ),
 	);
+}
+
+/**
+ * Страницы в дизайне референса.
+ *
+ * Разметка берётся из content/ref/*.html, поэтому контент записи очищается:
+ * иначе шаблон покажет содержимое из базы.
+ *
+ * @return void
+ */
+function amb_seed_ref_pages() {
+	$data = amb_seed_json( 'ref/index.json' );
+
+	if ( ! $data || empty( $data['pages'] ) ) {
+		return;
+	}
+
+	$front_id = 0;
+
+	foreach ( $data['pages'] as $page ) {
+		$slug = sanitize_title( $page['slug'] );
+		$existing = get_page_by_path( $slug, OBJECT, 'page' );
+
+		$args = array(
+			'post_type'    => 'page',
+			'post_status'  => 'publish',
+			'post_title'   => $page['title'],
+			'post_name'    => $slug,
+			'post_content' => '',
+			'menu_order'   => (int) ( $page['menu_order'] ?? 0 ),
+		);
+
+		if ( $existing ) {
+			$args['ID'] = $existing->ID;
+			$id = wp_update_post( $args, true );
+		} else {
+			$id = wp_insert_post( $args, true );
+		}
+
+		if ( is_wp_error( $id ) || ! $id ) {
+			continue;
+		}
+
+		update_post_meta( $id, '_wp_page_template', 'templates/ref.php' );
+
+		if ( ! empty( $page['front'] ) ) {
+			$front_id = (int) $id;
+		}
+	}
+
+	if ( $front_id ) {
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $front_id );
+	}
 }
 
 /**

@@ -164,6 +164,11 @@ function amb_rewrite_hosts( $html ) {
 		// чтобы получить /path, а не //path
 		$html = str_replace( $origin . '/', '/', $html );
 		$html = str_replace( $origin, '', $html );
+
+		// тот же адрес в URL-кодировке (oEmbed, share-ссылки)
+		$encoded = str_replace( array( ':', '/' ), array( '%3A', '%2F' ), $origin );
+		$html    = str_replace( $encoded . '%2F', '/', $html );
+		$html    = str_replace( $encoded, '', $html );
 	}
 
 	if ( '' !== $target ) {

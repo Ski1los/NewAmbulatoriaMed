@@ -27,6 +27,9 @@ class WPClient:
     def __init__(self, config: SiteConfig):
         self.config = config
         self.session = requests.Session()
+        if self.config.headers:
+            # например Host при проверке стенда через локальный порт
+            self.session.headers.update(self.config.headers)
         self.session.auth = (config.user, config.app_password)
         self.session.headers.update(
             {

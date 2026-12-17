@@ -207,6 +207,8 @@ def run_health(config: Config) -> HealthReport:
     )
     session = _session()
     session.verify = config.site.verify_ssl
+    if config.site.headers:
+        session.headers.update(config.site.headers)
     budget = config.health.ttfb_budget_ms
 
     # 1. Доступность главной

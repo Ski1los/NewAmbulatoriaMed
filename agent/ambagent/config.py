@@ -19,6 +19,7 @@ class SiteConfig:
     app_password: str = ""
     timeout: int = 30
     verify_ssl: bool = True
+    headers: dict[str, str] = field(default_factory=dict)
 
     @property
     def api(self) -> str:

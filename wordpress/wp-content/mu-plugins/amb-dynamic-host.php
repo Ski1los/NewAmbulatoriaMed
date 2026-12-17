@@ -37,6 +37,13 @@ function amb_is_dev_host() {
  * @return string
  */
 function amb_request_scheme() {
+	$host = isset( $_SERVER['HTTP_HOST'] ) ? strtolower( (string) $_SERVER['HTTP_HOST'] ) : '';
+
+	// Локальный стенд без TLS: всегда http, иначе редиректы уводят на https://127.0.0.1
+	if ( preg_match( '/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/', $host ) ) {
+		return 'http';
+	}
+
 	if ( ! empty( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) {
 		$proto = strtolower( (string) $_SERVER['HTTP_X_FORWARDED_PROTO'] );
 		return 'https' === $proto ? 'https' : 'http';

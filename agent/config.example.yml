@@ -11,6 +11,9 @@ site:
   app_password: "xxxx xxxx xxxx xxxx xxxx xxxx"  # Пользователи → Профиль → Application Passwords
   timeout: 30
   verify_ssl: true
+  # Необязательно: заголовок Host, если проверяете стенд через локальный порт,
+  # например {"Host": "stand.iaglobus.ru"}
+  headers: {}
 
 news:
   category: "Новости"

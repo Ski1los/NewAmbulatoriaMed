@@ -190,7 +190,8 @@ def t_price_table(p: dict) -> str:
               </tr>"""
         for name, cost in p["price_table"]
     )
-    return f"""<section class="section-offset" id="sec-table">
+    anchor = p.get("anchor", "sec-table")
+    return f"""<section class="section-offset" id="{anchor}">
     <div class="content">
       <table class="price-table">
         <thead>
@@ -373,7 +374,15 @@ def t_reviews_grid(p: dict) -> str:
 def t_price_groups(p: dict) -> str:
     blocks = []
     for i, group in enumerate(p["price_groups"]):
-        blocks.append(t_price_table({"price_table_title": group["title"], "price_table": group["rows"]}))
+        blocks.append(
+            t_price_table(
+                {
+                    "price_table_title": group["title"],
+                    "price_table": group["rows"],
+                    "anchor": "sec-table" if i == 0 else f"sec-table-{i + 1}",
+                }
+            )
+        )
     return "\n".join(blocks)
 
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: AMB · Приватный режим (стенд)
- * Description: Закрывает сайт от посторонних, пока он не готов к публикации: доступ только авторизованным пользователям, полный noindex, отключены фиды и sitemap. Включается константой AMB_PRIVATE_SITE в wp-config.php.
+ * Description: Закрывает сайт от посторонних, пока он не готов к публикации: доступ только авторизованным пользователям, полный noindex, отключены фиды и sitemap. Включается константой AMB_PRIVATE_SITE в wp-config.php; AMB_NOINDEX_ONLY — сайт открыт, но закрыт от поисковиков.
  * Version: 1.0.0
  * Author: Амбулатория здоровья
  *
@@ -11,11 +11,28 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Включён ли приватный режим.
+ * Режим «сайт открыт, но не индексируется» (AMB_NOINDEX_ONLY).
+ *
+ * @return bool
+ */
+function amb_noindex_only() {
+	if ( defined( 'AMB_NOINDEX_ONLY' ) && AMB_NOINDEX_ONLY ) {
+		return true;
+	}
+
+	return defined( 'AMB_PRIVATE_SITE' ) && ! AMB_PRIVATE_SITE && defined( 'AMB_NOINDEX_ONLY' ) && AMB_NOINDEX_ONLY;
+}
+
+/**
+ * Включён ли приватный режим (доступ только после входа).
  *
  * @return bool
  */
 function amb_private_mode() {
+	if ( amb_noindex_only() ) {
+		return false;
+	}
+
 	if ( defined( 'AMB_PRIVATE_SITE' ) ) {
 		return (bool) AMB_PRIVATE_SITE;
 	}
@@ -92,7 +109,7 @@ add_action( 'template_redirect', 'amb_private_gate', 1 );
  * @return void
  */
 function amb_private_headers() {
-	if ( ! amb_private_mode() ) {
+	if ( ! amb_private_mode() && ! amb_noindex_only() ) {
 		return;
 	}
 	header( 'X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex', true );
@@ -108,7 +125,7 @@ add_action( 'send_headers', 'amb_private_headers' );
  * @return string
  */
 function amb_private_robots( $output, $public ) {
-	if ( amb_private_mode() ) {
+	if ( amb_private_mode() || amb_noindex_only() ) {
 		return "User-agent: *\nDisallow: /\n";
 	}
 	return $output;
@@ -121,7 +138,7 @@ add_filter( 'robots_txt', 'amb_private_robots', 10, 2 );
  * @return void
  */
 function amb_private_disable_sitemaps() {
-	if ( amb_private_mode() ) {
+	if ( amb_private_mode() || amb_noindex_only() ) {
 		add_filter( 'wp_sitemaps_enabled', '__return_false' );
 	}
 }
@@ -133,7 +150,7 @@ add_action( 'init', 'amb_private_disable_sitemaps' );
  * @return void
  */
 function amb_private_disable_feeds() {
-	if ( ! amb_private_mode() ) {
+	if ( ! amb_private_mode() && ! amb_noindex_only() ) {
 		return;
 	}
 	remove_action( 'wp_head', 'feed_links', 2 );

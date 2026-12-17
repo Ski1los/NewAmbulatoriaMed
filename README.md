@@ -157,3 +157,23 @@ CI: `.github/workflows/ci.yml` — те же проверки + сборка `co
 Код — для клиники «Амбулатория здоровья». Сторонние ресурсы: WordPress (GPL-2.0),
 шрифты — системные, изображения — сгенерированные заглушки, подлежат замене
 на реальные фото клиники.
+
+## Выкладка на хостинг (стенд stand.iaglobus.ru)
+
+```bash
+SITE_URL=https://stand.iaglobus.ru npm run export   # dist/ambulatoria-med.zip, mu-plugins.zip, wp-config-sample.php
+```
+
+1. Поддомен `stand` + база MySQL в панели Jino.
+2. Установить WordPress, положить `wp-config.php` из `dist/wp-config-sample.php`.
+3. Загрузить `dist/ambulatoria-med.zip` в `wp-content/themes/`, `dist/mu-plugins.zip` в `wp-content/mu-plugins/`.
+4. Активировать тему — страницы, меню и главная создаются автоматически
+   (или Инструменты → «Амбулатория: контент»).
+5. Настройки → Постоянные ссылки → «Название записи».
+
+Правка на живом сайте: **Страницы → страница → блок «Разметка страницы (из референса)»**
+(правка в базе перекрывает файл темы, есть сброс к файлу).
+ИИ-агент правит то же поле через REST: `ambagent html <slug> --file page.html`.
+
+Автовыкладка: Actions → **deploy** (FTP/FTPS/SFTP, секреты `FTP_HOST`, `FTP_USER`,
+`FTP_PASSWORD`, `FTP_PATH`). Подробно — [`deploy/README.md`](deploy/README.md).

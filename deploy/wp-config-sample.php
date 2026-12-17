@@ -31,9 +31,13 @@ $table_prefix = 'wp_';
 // 'staging' на стенде (включает демо-контент и закрытый режим), 'production' на боевом.
 define( 'WP_ENVIRONMENT_TYPE', 'staging' );
 
-// Закрытый доступ: сайт видят только авторизованные пользователи.
-// На продакшене поставьте false и снимите basic-auth.
-define( 'AMB_PRIVATE_SITE', true );
+// Доступ к сайту.
+//   AMB_PRIVATE_SITE = true   — сайт видят только авторизованные (закрытый стенд).
+//   AMB_PRIVATE_SITE = false + AMB_NOINDEX_ONLY = true — сайт открыт всем,
+//                                 но поисковики его не индексируют (стенд для заказчика).
+//   AMB_PRIVATE_SITE = false + AMB_NOINDEX_ONLY = false — боевой сайт.
+define( 'AMB_PRIVATE_SITE', false );
+define( 'AMB_NOINDEX_ONLY', true );
 
 // Запрет редактирования файлов из админки (защита от ошибок и взлома).
 define( 'DISALLOW_FILE_EDIT', true );

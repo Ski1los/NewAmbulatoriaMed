@@ -11,6 +11,28 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * Мета-поле с правкой разметки доступно REST API (для админки и ИИ-агента).
+ *
+ * @return void
+ */
+function amb_ref_register_meta() {
+	register_post_meta(
+		'page',
+		'_amb_ref_html',
+		array(
+			'type'              => 'string',
+			'single'            => true,
+			'show_in_rest'      => true,
+			'sanitize_callback' => null,
+			'auth_callback'     => function () {
+				return current_user_can( 'edit_pages' );
+			},
+		)
+	);
+}
+add_action( 'init', 'amb_ref_register_meta' );
+
+/**
  * Текущая страница использует шаблон референса?
  *
  * @return bool

@@ -12,6 +12,7 @@
         "WP_DEBUG_LOG": true,
         "WP_DEBUG_DISPLAY": false,
         "AMB_PRIVATE_SITE": false,
+        "AMB_NOINDEX_ONLY": true,
         "DISALLOW_FILE_EDIT": true,
         "WP_ENVIRONMENT_TYPE": "local",
         "AMB_DYNAMIC_HOST": true

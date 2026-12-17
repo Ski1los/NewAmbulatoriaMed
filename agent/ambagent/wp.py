@@ -112,6 +112,13 @@ class WPClient:
         items = self.json("GET", f"/pages?slug={slug}&status=any&per_page=1")
         return items[0] if items else None
 
+    def page_edit(self, page_id: int) -> dict:
+        """Страница с мета-полями (context=edit, нужны права на правку)."""
+        return self.json("GET", f"/pages/{page_id}?context=edit")
+
+    def set_page_meta(self, page_id: int, key: str, value: str) -> dict:
+        return self.json("POST", f"/pages/{page_id}", json={"meta": {key: value}})
+
     # ------------------------------------------------------------------ terms
     def ensure_term(self, taxonomy: str, name: str) -> int:
         from .text import slugify

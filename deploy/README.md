@@ -1,5 +1,71 @@
 # Деплой на Jino: поддомен iaglobus.ru
 
+## 0. Быстрый путь для текущей задачи (стенд stand.iaglobus.ru)
+
+Сайт целиком лежит в теме `ambulatoria-med` — отдельный импорт контента не нужен,
+страницы создаются сами при активации темы.
+
+1. **Поддомен.** Jino → Домены → `iaglobus.ru` → Поддомены → `stand`.
+   Корень сайта: `/home/<логин>/iaglobus.ru/stand/`. Включите SSL Let's Encrypt.
+2. **База.** Jino → Базы данных MySQL → создать `iaglobus_wp` (utf8mb4),
+   запомнить `DB_NAME / DB_USER / DB_PASSWORD / DB_HOST`.
+3. **WordPress.** В панели Jino: «Установка WordPress» (русская сборка, PHP 8.1+)
+   в каталог `stand`.
+4. **Конфиг.** `dist/wp-config-sample.php` → `wp-config.php`, вписать доступы к базе.
+   Для открытого стенда без индексации там уже стоит:
+   ```php
+   define( 'AMB_PRIVATE_SITE', false );
+   define( 'AMB_NOINDEX_ONLY', true );   // сайт видят все, поисковики — нет
+   ```
+5. **Тема.** Загрузить `dist/ambulatoria-med.zip` в `wp-content/themes/` и распаковать.
+6. **mu-plugins.** Загрузить `dist/mu-plugins.zip` в `wp-content/mu-plugins/` и распаковать.
+7. **Активировать тему.** Внешний вид → Темы → «Амбулатория здоровья».
+   При активации автоматически создаются страницы, меню и назначается главная.
+   Если что-то не создалось: Инструменты → «Амбулатория: контент» → «Заполнить сайт».
+8. **Постоянные ссылки.** Настройки → Постоянные ссылки → «Название записи» → Сохранить.
+9. **Проверка.** `/` , `/kodirovanie-ot-alkogolya/`, `/lechenie-alkogolizma/`,
+   `/narkologicheskaya-pomosch/`, `/lechenie-psihicheskih-rasstroystv/` — 200,
+   `robots.txt` отдаёт `Disallow: /`.
+
+Собрать пакет заново после правок:
+
+```bash
+SITE_URL=https://stand.iaglobus.ru npm run export   # → dist/ambulatoria-med.zip и др.
+```
+
+### Как править сайт на хостинге
+
+| Кто | Как | Что можно |
+|---|---|---|
+| Контент-менеджер | `Страницы` → страница → блок «Разметка страницы (из референса)» | тексты, цены, FAQ; правка хранится в базе и перекрывает файл темы |
+| Контент-менеджер | ссылка «Сбросить правку разметки» в списке страниц | вернуть версию из файла темы |
+| Разработчик | FTP/панель → `wp-content/themes/ambulatoria-med/content/ref/*.html` | вёрстка и структура страниц |
+| ИИ-агент | `ambagent html <slug> --file page.html` | заменить разметку страницы через REST |
+| ИИ-агент | `ambagent html <slug> --save page.html` / `--reset` | выгрузить текущую правку / сбросить к файлу |
+
+Пример для агента:
+
+```bash
+export AMB_SITE_URL=https://stand.iaglobus.ru
+export AMB_SITE_USER=ambagent
+export AMB_SITE_APP_PASSWORD="xxxx xxxx xxxx xxxx xxxx xxxx"
+PYTHONPATH=agent .venv/bin/python -m ambagent html kodirovanie-ot-alkogolya --save /tmp/page.html
+```
+
+Пользователя `ambagent` (роль «Редактор») заведите в **Пользователи → Добавить нового**.
+
+### Автоматическая выкладка из GitHub (FTP/FTPS/SFTP)
+
+1. GitHub → репозиторий → Settings → Secrets and variables → Actions → New secret:
+   `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_PATH` (например `/iaglobus.ru/stand/wp-content`),
+   при необходимости `FTP_PROTOCOL` (`ftp` / `ftps` / `sftp`) и `FTP_PORT`.
+2. Actions → **deploy** → Run workflow → `theme+mu`.
+   Выкладываются только тема и mu-plugins; ядро, uploads и `wp-config.php` не трогаются.
+3. После выкладки, если менялись тексты-файлы: Инструменты → «Амбулатория: контент» → «Заполнить сайт»
+   (правки, сделанные в админке, при этом сохраняются — они в базе).
+
+---
+
 Пошаговая инструкция: от пустого поддомена до закрытого стенда с WordPress.
 Все команды выполняются на сервере Jino по SSH (или в файловом менеджере).
 

@@ -4,6 +4,8 @@
   ambagent health --config agent/config.yml --save
   ambagent news inbox/*.docx --config agent/config.yml --publish
   ambagent page tools/example-page.json --config agent/config.yml
+  ambagent html kodirovanie-ot-alkogolya --save /tmp/page.html --config agent/config.yml
+  ambagent html kodirovanie-ot-alkogolya --file /tmp/page.html --config agent/config.yml
   ambagent ping --config agent/config.yml
 """
 
@@ -156,6 +158,55 @@ def cmd_page(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_html(args: argparse.Namespace) -> int:
+    """Правка разметки страницы референса (_amb_ref_html) через REST."""
+    config = load_config(args.config)
+    if not config.site.configured:
+        _print("❌ Не заданы site.user / site.app_password")
+        return EXIT_CONFIG
+
+    client = WPClient(config.site)
+    try:
+        page = client.find_page(args.slug)
+        if not page:
+            _print(f"❌ Страница /{args.slug}/ не найдена")
+            return EXIT_FAIL
+
+        page_id = int(page["id"])
+        key = "_amb_ref_html"
+
+        if args.reset:
+            client.set_page_meta(page_id, key, "")
+            _print(f"♻️ {args.slug}: правка сброшена, показывается файл темы")
+            return EXIT_OK
+
+        if args.file:
+            path = Path(args.file)
+            if not path.exists():
+                _print(f"❌ Файл не найден: {path}")
+                return EXIT_CONFIG
+            html = path.read_text(encoding="utf-8")
+            client.set_page_meta(page_id, key, html)
+            _print(f"✅ {args.slug}: разметка обновлена ({len(html)} симв.)")
+            _print(f"   {page.get('link', args.slug)}")
+            return EXIT_OK
+
+        data = client.page_edit(page_id)
+        html = (data.get("meta") or {}).get(key) or ""
+        if not html:
+            _print(f"➖ {args.slug}: правки в базе нет, страница показывает файл темы")
+            return EXIT_OK
+        if args.save:
+            Path(args.save).write_text(html, encoding="utf-8")
+            _print(f"💾 {args.slug}: {len(html)} симв. → {args.save}")
+        else:
+            _print(html)
+        return EXIT_OK
+    except WPError as error:
+        _print(f"❌ {error}")
+        return EXIT_FAIL
+
+
 def cmd_ping(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     _print(f"Сайт: {config.site.url}")
@@ -244,6 +295,14 @@ def build_parser() -> argparse.ArgumentParser:
     validate = sub.add_parser("validate", help="Проверить JSON-описание страницы")
     validate.add_argument("spec")
     validate.set_defaults(func=cmd_validate)
+
+    html = sub.add_parser("html", help="Показать/заменить/сбросить разметку страницы референса")
+    html.add_argument("slug", help="Ярлык страницы, например kodirovanie-ot-alkogolya")
+    html.add_argument("--config", default="agent/config.yml")
+    html.add_argument("--file", help="Файл с новой разметкой (заменяет содержимое страницы)")
+    html.add_argument("--save", help="Куда сохранить текущую разметку")
+    html.add_argument("--reset", action="store_true", help="Сбросить правку и вернуть файл темы")
+    html.set_defaults(func=cmd_html)
 
     ping = sub.add_parser("ping", help="Проверить доступ и авторизацию")
     ping.add_argument("--config", default="agent/config.yml")

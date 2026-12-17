@@ -31,16 +31,25 @@ function amb_is_dev_host() {
 	return false;
 }
 
+
+/**
+ * Запрос пришёл на локальный адрес?
+ *
+ * @return bool
+ */
+function amb_is_loopback_host() {
+	$host = isset( $_SERVER['HTTP_HOST'] ) ? strtolower( (string) $_SERVER['HTTP_HOST'] ) : '';
+	return (bool) preg_match( '/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/', $host );
+}
+
 /**
  * Текущая схема запроса (с учётом прокси).
  *
  * @return string
  */
 function amb_request_scheme() {
-	$host = isset( $_SERVER['HTTP_HOST'] ) ? strtolower( (string) $_SERVER['HTTP_HOST'] ) : '';
-
 	// Локальный стенд без TLS: всегда http, иначе редиректы уводят на https://127.0.0.1
-	if ( preg_match( '/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/', $host ) ) {
+	if ( amb_is_loopback_host() ) {
 		return 'http';
 	}
 
@@ -51,7 +60,10 @@ function amb_request_scheme() {
 	if ( ! empty( $_SERVER['HTTPS'] ) && 'off' !== $_SERVER['HTTPS'] ) {
 		return 'https';
 	}
-	return 'http';
+
+	// Внешний домен превью всегда открывается по HTTPS, даже если до PHP
+	// запрос дошёл по http: иначе браузер заблокирует стили как mixed content.
+	return 'https';
 }
 
 /**
@@ -68,7 +80,7 @@ function amb_dynamic_site_url( $value, $option ) {
 	if ( ! amb_is_dev_host() || empty( $_SERVER['HTTP_HOST'] ) ) {
 		return $value;
 	}
-	if ( 'cli' === PHP_SAPI ) {
+	if ( empty( $_SERVER['HTTP_HOST'] ) ) {
 		return $value;
 	}
 
@@ -98,3 +110,94 @@ function amb_skip_host_canonical( $redirect, $requested ) {
 	return $redirect;
 }
 add_filter( 'redirect_canonical', 'amb_skip_host_canonical', 10, 2 );
+
+/**
+ * Адрес сайта, сохранённый в WordPress (константа WP_HOME на стенде Playground).
+ *
+ * @return array{0: string[], 1: string}
+ */
+function amb_host_rewrite_rules() {
+	$scheme = amb_request_scheme();
+	$host   = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
+
+	if ( ! $host ) {
+		return array( array(), '' );
+	}
+
+	$target = $scheme . '://' . $host;
+
+	$origins = array_unique(
+		array_filter(
+			array(
+				untrailingslashit( home_url( '/' ) ),
+				untrailingslashit( site_url( '/' ) ),
+				'http://localhost:9400',
+				'http://127.0.0.1:9400',
+				'http://localhost:9401',
+				'http://127.0.0.1:9401',
+				'https://localhost:9400',
+				'https://127.0.0.1:9400',
+			)
+		)
+	);
+
+	return array( $origins, $target );
+}
+
+/**
+ * Заменить сохранённый адрес на адрес текущего запроса.
+ *
+ * @param string $html Разметка.
+ * @return string
+ */
+function amb_rewrite_hosts( $html ) {
+	list( $origins, $target ) = amb_host_rewrite_rules();
+
+	if ( '' === $target ) {
+		return $html;
+	}
+
+	foreach ( $origins as $origin ) {
+		if ( $origin && $origin !== $target ) {
+			$html = str_replace( $origin, $target, $html );
+		}
+	}
+
+	return $html;
+}
+
+/**
+ * Буферизуем вывод, чтобы подменить адрес во всей странице (ссылки, ассеты, og:url).
+ *
+ * @return void
+ */
+function amb_start_host_buffer() {
+	// В Playground PHP_SAPI тоже 'cli', поэтому ориентируемся на наличие Host.
+	if ( empty( $_SERVER['HTTP_HOST'] ) ) {
+		return;
+	}
+
+	ob_start(
+		function ( $buffer ) {
+			return amb_rewrite_hosts( $buffer );
+		}
+	);
+}
+add_action( 'init', 'amb_start_host_buffer', 0 );
+
+/**
+ * Редиректы WordPress тоже должны вести на актуальный адрес.
+ *
+ * @param string $location Адрес.
+ * @return string
+ */
+function amb_rewrite_host_redirect( $location ) {
+	return amb_rewrite_hosts( (string) $location );
+}
+add_filter( 'wp_redirect', 'amb_rewrite_host_redirect', 999 );
+add_filter( 'wp_safe_redirect_fallback', 'amb_rewrite_host_redirect', 999 );
+
+// Внешний домен превью работает по HTTPS, даже если прокси передал запрос по http.
+if ( ! amb_is_loopback_host() && empty( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && ! empty( $_SERVER['HTTP_HOST'] ) ) {
+	$_SERVER['HTTPS'] = 'on';
+}

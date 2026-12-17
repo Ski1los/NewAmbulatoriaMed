@@ -16,8 +16,7 @@
     "agent:page": "PYTHONPATH=agent .venv/bin/python -m ambagent page --config agent/config.yml",
     "test:agent": "cd agent && ../.venv/bin/python -m unittest discover -s tests -t . -v",
     "test": "npm run check:content && npm run test:agent",
-    "lint:php": "find wordpress -name '*.php' -print0 | xargs -0 -n1 php -l",
-    "preview": "node scripts/preview.mjs"
+    "lint:php": "find wordpress -name '*.php' -print0 | xargs -0 -n1 php -l"
   },
   "devDependencies": {
     "@wp-playground/cli": "3.1.71"

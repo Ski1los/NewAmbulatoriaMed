@@ -1329,3 +1329,10 @@ dialog.lightbox::backdrop { background: rgba(7, 22, 32, 0.72); backdrop-filter: 
 .amb-note--warn { background: var(--accent-50); border-color: #f6dcb6; color: #6b4a15; }
 .amb-note svg { flex: none; width: 20px; height: 20px; color: var(--brand); margin-top: 1px; }
 .amb-divider { height: 1px; background: var(--line); border: 0; margin: 0; }
+
+/* Вопросы-ответы из редактора блоков выглядят как .faq__item */
+.wp-block-details { border: 1px solid var(--line); border-radius: var(--radius-s); background: #fff; padding: 18px 22px; }
+.wp-block-details + .wp-block-details { margin-top: 12px; }
+.wp-block-details summary { cursor: pointer; font-weight: 700; color: var(--ink); list-style: none; }
+.wp-block-details summary::-webkit-details-marker { display: none; }
+.wp-block-details[open] { border-color: var(--brand-100); box-shadow: var(--shadow-s); }

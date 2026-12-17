@@ -15,19 +15,19 @@
 <!-- /wp:heading -->
 
 <!-- wp:details -->
-<details class="wp-block-details"><summary>Приедет ли врач ночью?</summary><!-- wp:paragraph -->
+<details class="wp-block-details faq__item"><summary>Приедет ли врач ночью?</summary><!-- wp:paragraph -->
 <p>Да, выезд работает круглосуточно, включая выходные и праздники.</p>
 <!-- /wp:paragraph --></details>
 <!-- /wp:details -->
 
 <!-- wp:details -->
-<details class="wp-block-details"><summary>Ставите ли вы на учёт?</summary><!-- wp:paragraph -->
+<details class="wp-block-details faq__item"><summary>Ставите ли вы на учёт?</summary><!-- wp:paragraph -->
 <p>Нет. Помощь анонимная, данные не передаются в государственные регистры.</p>
 <!-- /wp:paragraph --></details>
 <!-- /wp:details -->
 
 <!-- wp:details -->
-<details class="wp-block-details"><summary>Сколько длится процедура?</summary><!-- wp:paragraph -->
+<details class="wp-block-details faq__item"><summary>Сколько длится процедура?</summary><!-- wp:paragraph -->
 <p>От 60 до 120 минут в зависимости от состояния и назначений врача.</p>
 <!-- /wp:paragraph --></details>
 <!-- /wp:details --></div>

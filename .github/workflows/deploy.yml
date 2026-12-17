@@ -1,0 +1,117 @@
+name: deploy
+
+# Выкладка темы и mu-plugins на хостинг по FTP/FTPS/SFTP.
+#
+# Секреты репозитория (Settings → Secrets and variables → Actions):
+#   FTP_HOST      — хост, например ftp.iaglobus.ru или iaglobus.ru
+#   FTP_USER      — логин FTP/SSH
+#   FTP_PASSWORD  — пароль
+#   FTP_PATH      — путь до wp-content на сервере, например /iaglobus.ru/stand/wp-content
+#   FTP_PROTOCOL  — необязательно: ftp (по умолчанию), ftps или sftp
+#   FTP_PORT      — необязательно: 21 (ftp/ftps) или 22 (sftp)
+#
+# Запуск: Actions → deploy → Run workflow. Ядро WordPress, uploads и wp-config.php
+# не затрагиваются — выкладываются только тема и mu-plugins.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Что выкладывать'
+        required: true
+        default: 'theme+mu'
+        type: choice
+        options:
+          - 'theme+mu'
+          - 'theme'
+          - 'mu'
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Собрать пакет
+        run: npm run export
+
+      - name: Распаковать
+        run: |
+          mkdir -p build
+          unzip -q dist/ambulatoria-med.zip -d build/theme
+          unzip -q dist/mu-plugins.zip -d build/mu
+          ls -la build/theme build/mu | head -20
+
+      - name: Проверить секреты
+        run: |
+          for name in FTP_HOST FTP_USER FTP_PASSWORD FTP_PATH; do
+            if [ -z "${!name}" ]; then echo "::error::Не задан секрет $name"; exit 1; fi
+          done
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+
+      - name: Установить lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Выложить тему и mu-plugins
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+          FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+
+          protocol="${FTP_PROTOCOL:-ftp}"
+          if [ -z "${FTP_PORT:-}" ]; then
+            if [ "$protocol" = "sftp" ]; then FTP_PORT=22; else FTP_PORT=21; fi
+          fi
+
+          case "$protocol" in
+            sftp) url="sftp://${FTP_HOST}:${FTP_PORT}" ;;
+            ftps) url="ftps://${FTP_HOST}:${FTP_PORT}" ;;
+            *)    url="ftp://${FTP_HOST}:${FTP_PORT}" ;;
+          esac
+
+          remote_theme="${FTP_PATH%/}/themes/ambulatoria-med"
+          remote_mu="${FTP_PATH%/}/mu-plugins"
+
+          upload() {
+            local src="$1" dst="$2"
+            echo "▸ $src → $dst"
+            lftp -c "
+              set net:max-retries 3;
+              set net:timeout 25;
+              set ssl:verify-certificate no;
+              open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}';
+              mirror -R --delete --parallel=4 --verbose=1 '${src}' '${dst}';
+            "
+          }
+
+          if [ "$TARGET" != "mu" ]; then
+            upload "build/theme/ambulatoria-med" "$remote_theme"
+          fi
+          if [ "$TARGET" != "theme" ]; then
+            upload "build/mu" "$remote_mu"
+          fi
+
+          echo "✅ Выложено. Проверьте сайт и, если нужно, откройте"
+          echo "   Инструменты → «Амбулатория: контент» → «Заполнить сайт»."
+
+      - name: Итог
+        run: echo "Деплой завершён $(date -u +'%Y-%m-%d %H:%M UTC')"

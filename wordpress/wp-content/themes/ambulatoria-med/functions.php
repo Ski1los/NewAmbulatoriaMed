@@ -24,4 +24,5 @@ require_once AMB_DIR . '/inc/seed.php';
 
 if ( is_admin() ) {
 	require_once AMB_DIR . '/inc/admin.php';
+	require_once AMB_DIR . '/inc/ref-admin.php';
 }

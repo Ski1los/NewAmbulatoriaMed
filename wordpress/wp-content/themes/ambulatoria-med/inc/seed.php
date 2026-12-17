@@ -367,6 +367,82 @@ function amb_seed_cleanup() {
 	}
 }
 
+/**
+ * Заполнить сайт сразу после активации темы (чистая установка на хостинге).
+ *
+ * @return void
+ */
+function amb_seed_on_activation() {
+	if ( get_option( 'amb_seeded_at' ) ) {
+		return;
+	}
+
+	amb_seed_all();
+	update_option( 'amb_seeded_at', time() );
+}
+add_action( 'after_switch_theme', 'amb_seed_on_activation' );
+
+/**
+ * Инструменты → «Амбулатория: заполнить сайт».
+ *
+ * @return void
+ */
+function amb_seed_tools_menu() {
+	add_management_page(
+		'Амбулатория: заполнить сайт',
+		'Амбулатория: контент',
+		'manage_options',
+		'amb-seed',
+		'amb_seed_tools_page'
+	);
+}
+add_action( 'admin_menu', 'amb_seed_tools_menu' );
+
+/**
+ * Страница инструмента.
+ *
+ * @return void
+ */
+function amb_seed_tools_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'Недостаточно прав.' );
+	}
+
+	$done = null;
+
+	if ( isset( $_POST['amb_seed_run'] ) ) {
+		check_admin_referer( 'amb_seed_run' );
+		$done = amb_seed_all();
+		update_option( 'amb_seeded_at', time() );
+	}
+
+	$seeded = (int) get_option( 'amb_seeded_at' );
+	?>
+	<div class="wrap">
+		<h1>Амбулатория: заполнить сайт</h1>
+		<p>Создаёт (или обновляет) страницы, записи, меню и страницы в дизайне референса из файлов темы.
+			Повторный запуск безопасен: существующие страницы обновляются, новые добавляются.</p>
+		<p>Последний запуск: <strong><?php echo $seeded ? esc_html( date_i18n( 'd.m.Y H:i', $seeded ) ) : 'ещё не запускалось'; ?></strong></p>
+		<form method="post">
+			<?php wp_nonce_field( 'amb_seed_run' ); ?>
+			<p><button class="button button-primary" name="amb_seed_run" value="1">Заполнить сайт</button></p>
+		</form>
+		<?php if ( is_array( $done ) ) : ?>
+			<div class="notice notice-success"><p>Готово: страниц <?php echo (int) ( $done['pages'] ?? 0 ); ?>,
+				главная — #<?php echo (int) ( $done['front'] ?? 0 ); ?>.</p></div>
+		<?php endif; ?>
+		<hr>
+		<h2>Как править страницы в дизайне референса</h2>
+		<ol>
+			<li>«Страницы» → нужная страница.</li>
+			<li>В блоке «Разметка страницы (из референса)» правьте текст прямо в поле.</li>
+			<li>«Обновить». Правка хранится в базе и перекрывает файл темы.</li>
+			<li>Сбросить правку — ссылка «Сбросить правку разметки» в списке страниц.</li>
+		</ol>
+	</div>
+	<?php
+}
+
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	WP_CLI::add_command( 'amb seed', function () {
 		$report = amb_seed_all();

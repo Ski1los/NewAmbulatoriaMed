@@ -47,12 +47,17 @@ function amb_ref_part( $name ) {
 /**
  * Содержимое страницы референса.
  *
- * Если у страницы есть свой контент в WordPress — показываем его,
- * иначе берём файл из content/ref/.
+ * Порядок: правка из админки (_amb_ref_html) → контент записи → файл content/ref/.
  *
  * @return string
  */
 function amb_ref_content() {
+	$edited = trim( (string) get_post_meta( get_the_ID(), '_amb_ref_html', true ) );
+
+	if ( '' !== $edited ) {
+		return $edited;
+	}
+
 	$content = trim( (string) get_the_content() );
 
 	if ( '' !== $content ) {

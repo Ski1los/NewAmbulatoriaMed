@@ -5,7 +5,7 @@
  *   npm run export                  → dist/content.xml, dist/theme.zip, dist/mu-plugins.zip
  *   SITE_URL=https://stand.iaglobus.ru npm run export
  */
-import { mkdir, readFile, writeFile, cp, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, cp, rm, mkdtemp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -320,7 +320,76 @@ async function main() {
 	const muZip = zip('mu-plugins.zip', MU, ['.']);
 	if (muZip) console.log('▸ dist/mu-plugins.zip');
 
+	// Один архив для загрузки: wp-content.zip = тема + mu-plugins в правильных папках.
+	const staging = await mkdtemp(path.join(DIST, '.stage-'));
+	await cp(
+		path.join(ROOT, 'wordpress/wp-content/themes/ambulatoria-med'),
+		path.join(staging, 'wp-content/themes/ambulatoria-med'),
+		{ recursive: true }
+	);
+	await cp(MU, path.join(staging, 'wp-content/mu-plugins'), { recursive: true });
+	const wpContentZip = zip('wp-content.zip', staging, ['wp-content']);
+	if (wpContentZip) console.log('▸ dist/wp-content.zip (тема + mu-plugins одним архивом)');
+	await rm(staging, { recursive: true, force: true });
+
 	await cp(path.join(ROOT, 'deploy/wp-config-sample.php'), path.join(DIST, 'wp-config-sample.php'));
+	await cp(path.join(ROOT, 'deploy/wp-config-sample.php'), path.join(DIST, 'wp-config.php'));
+
+	await writeFile(
+		path.join(DIST, 'ШАГ-ЗА-ШАГОМ.md'),
+		[
+			'# Стенд stand.iaglobus.ru — по шагам',
+			'',
+			'## В панели Jino (5 минут)',
+			'',
+			'1. **Домены → iaglobus.ru → Поддомены** → добавить `stand`.',
+			'   Корень сайта: `/home/<логин>/iaglobus.ru/stand/`. Включить SSL (Let\'s Encrypt).',
+			'2. **Базы данных MySQL** → создать базу `iaglobus_wp` (utf8mb4), пользователя и пароль записать.',
+			'3. **Установка WordPress** (1 клик) в каталог `stand`, либо распаковать архив ядра',
+			'   от Jino в этот каталог.',
+			'4. Заменить `wp-config.php` файлом из этого пакета и вписать 4 строки базы',
+			'   (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST). Ключи-соли можно взять',
+			'   на https://api.wordpress.org/secret-key/1.1/salt/',
+			'5. В файловом менеджере открыть `stand/wp-content/` и распаковать туда',
+			'   **wp-content.zip** — тема и mu-plugins встанут на свои места.',
+			'',
+			'## В админке WordPress',
+			'',
+			'6. `https://stand.iaglobus.ru/wp-admin/` → Внешний вид → Темы →',
+			'   активировать **«Амбулатория здоровья»**.',
+			'   При активации сами создаются страницы, меню и назначается главная.',
+			'7. Если страниц нет: **Инструменты → «Амбулатория: контент» → «Заполнить сайт»**.',
+			'8. **Настройки → Постоянные ссылки** → «Название записи» → Сохранить.',
+			'9. Завести пользователя `ambagent` с ролью **Редактор** и пароль приложения',
+			'   (Пользователи → Профиль → Пароли приложений) — им правит ИИ-агент.',
+			'',
+			'## Проверка',
+			'',
+			'- `/` , `/kodirovanie-ot-alkogolya/`, `/lechenie-alkogolizma/`,',
+			'  `/narkologicheskaya-pomosch/`, `/lechenie-psihicheskih-rasstroystv/` — открываются;',
+			'- `robots.txt` → `Disallow: /`, в заголовках `X-Robots-Tag: noindex` (стенд не индексируется);',
+			'- на телефоне меню, кнопки «Бесплатная консультация» и формы открываются.',
+			'',
+			'## Правка прямо на сайте',
+			'',
+			'- **Страницы → страница → блок «Разметка страницы (из референса)»** — меняете текст,',
+			'  «Обновить». Правка хранится в базе и перекрывает файл темы.',
+			'- Сброс: ссылка **«Сбросить правку разметки»** в списке страниц.',
+			'- ИИ-агент правит то же поле: `ambagent html <slug> --file page.html`',
+			'  (или `--save`, `--reset`).',
+			'',
+			'## Автовыкладка обновлений из GitHub',
+			'',
+			'Settings → Secrets and variables → Actions: `FTP_HOST`, `FTP_USER`,',
+			'`FTP_PASSWORD`, `FTP_PATH` (= `/iaglobus.ru/stand/wp-content`).',
+			'Дальше: Actions → **deploy** → Run workflow → `theme+mu`.',
+			'',
+			`Собрано: ${new Date().toISOString()}`,
+			'',
+		].join('\n'),
+		'utf8'
+	);
+	console.log('▸ dist/ШАГ-ЗА-ШАГОМ.md');
 	await cp(path.join(ROOT, 'deploy/README.md'), path.join(DIST, 'УСТАНОВКА.md'));
 
 	await writeFile(

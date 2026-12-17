@@ -229,3 +229,68 @@ function amb_dev_no_cache_headers() {
 	header( 'Pragma: no-cache' );
 }
 add_action( 'send_headers', 'amb_dev_no_cache_headers', 99 );
+
+/**
+ * На стенде встраиваем стили темы прямо в страницу.
+ *
+ * Если браузер открывает превью не по «каноничному» адресу, отдельный
+ * запрос за style.css может не дойти — страница останется без оформления.
+ * На продакшене ничего не меняется: там обычный <link> и кэш.
+ *
+ * @return void
+ */
+function amb_inline_theme_css() {
+	if ( function_exists( 'wp_get_environment_type' ) && 'production' === wp_get_environment_type() ) {
+		return;
+	}
+
+	$file = get_theme_file_path( 'style.css' );
+
+	if ( ! file_exists( $file ) ) {
+		return;
+	}
+
+	// дескриптор темы — amb-main (в разметке он превращается в amb-main-css)
+	if ( wp_style_is( 'amb-main', 'enqueued' ) ) {
+		wp_dequeue_style( 'amb-main' );
+		wp_deregister_style( 'amb-main' );
+	}
+
+	wp_register_style( 'amb-main-inline', false, array(), AMB_VERSION );
+	wp_enqueue_style( 'amb-main-inline' );
+	wp_add_inline_style( 'amb-main-inline', (string) file_get_contents( $file ) );
+}
+add_action( 'wp_enqueue_scripts', 'amb_inline_theme_css', 100 );
+
+/**
+ * Диагностический лог запросов на стенде (первые 200 КБ).
+ *
+ * Помогает понять, какие адреса реально запрашивает браузер в превью.
+ *
+ * @return void
+ */
+function amb_dev_request_log() {
+	if ( function_exists( 'wp_get_environment_type' ) && 'production' === wp_get_environment_type() ) {
+		return;
+	}
+	if ( empty( $_SERVER['REQUEST_URI'] ) || empty( $_SERVER['HTTP_HOST'] ) ) {
+		return;
+	}
+
+	$file = WP_CONTENT_DIR . '/amb-requests.log';
+	if ( file_exists( $file ) && filesize( $file ) > 200 * 1024 ) {
+		return;
+	}
+
+	$line = sprintf(
+		"%s\t%s\t%s\t%s\t%s\n",
+		gmdate( 'H:i:s' ),
+		$_SERVER['REQUEST_METHOD'] ?? '',
+		$_SERVER['REQUEST_URI'] ?? '',
+		$_SERVER['HTTP_HOST'] ?? '',
+		substr( (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ), 0, 60 )
+	);
+
+	@file_put_contents( $file, $line, FILE_APPEND );
+}
+add_action( 'init', 'amb_dev_request_log', 1 );

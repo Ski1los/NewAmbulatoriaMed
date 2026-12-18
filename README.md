@@ -175,8 +175,10 @@ SITE_URL=https://stand.iaglobus.ru npm run export   # dist/ambulatoria-med.zip, 
 (правка в базе перекрывает файл темы, есть сброс к файлу).
 ИИ-агент правит то же поле через REST: `ambagent html <slug> --file page.html`.
 
-Автовыкладка: Actions → **deploy** (FTP/FTPS/SFTP, секреты `FTP_HOST`, `FTP_USER`,
-`FTP_PASSWORD`, `FTP_PATH`). Подробно — [`deploy/README.md`](deploy/README.md).
+Автовыкладка: коммит с меткой **`[deploy]`** в сообщении → workflow `deploy`
+выкладывает тему, mu-plugins и `wp-content/.htaccess` по FTP/FTPS/SFTP
+(секреты `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_PATH`, опционально
+`FTP_PROTOCOL` / `FTP_PORT`). Подробно — [`deploy/README.md`](deploy/README.md).
 
 Пошаговая инструкция для панели хостинга (поддомен, база, тема, запрет индексации,
 проверки) — [`deploy/ХОСТИНГ-ШАГ-ЗА-ШАГОМ.md`](deploy/ХОСТИНГ-ШАГ-ЗА-ШАГОМ.md).

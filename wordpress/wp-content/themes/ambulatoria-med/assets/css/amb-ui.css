@@ -1221,3 +1221,109 @@ body.amb-modal-open {
 		font-size: 21px;
 	}
 }
+
+/* ---------------------------------------------------------------------
+ * Ответы в аккордеонах: текст должен идти обычной строкой
+ *
+ * В референсе .details__list/.faq__list — flex-колонки, а ответы лежат
+ * рядом с обёрткой вопроса. При включённом переносе слов внутри такого
+ * контейнера блок ответа сжимался до ширины одного символа и текст
+ * выстраивался в столбик. Фиксируем ширину и обычный перенос.
+ * ------------------------------------------------------------------ */
+
+.details__answer,
+.faq__answer,
+.details__answer-inner,
+.faq__answer-inner {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+
+.details__answer-inner p,
+.faq__answer-inner p {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	word-break: normal;
+	overflow-wrap: break-word;
+	hyphens: none;
+}
+
+.details__answer-inner p:last-child,
+.faq__answer-inner p:last-child {
+	margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------------
+ * Карточки врачей в слайдере: одинаковая высота и кнопка внизу
+ * ------------------------------------------------------------------ */
+
+.doctors__slider .swiper-wrapper {
+	align-items: stretch;
+}
+
+.doctors__slider .swiper-slide {
+	display: flex;
+	height: auto;
+}
+
+.doctors__slider .doctors__card {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+.doctors__slider .doctors__photo {
+	overflow: hidden;
+}
+
+.doctors__slider .doctors__info {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	padding-bottom: 0;
+}
+
+.doctors__slider .doctors__name {
+	font-size: 20px;
+	line-height: 1.3;
+	margin-bottom: 9px;
+}
+
+.doctors__slider .doctors__spec {
+	margin-bottom: 12px;
+}
+
+.doctors__slider .doctors__button {
+	margin-top: auto;
+	text-align: center;
+}
+
+@media (max-width: 640px) {
+	.doctors__slider .doctors__name {
+		font-size: 18px;
+	}
+}
+
+/* Списки аккордеонов — обычный блочный поток: во flex-контейнере блок
+   ответа мог сжаться до ширины одного символа. */
+.details__list,
+.faq__list {
+	display: block;
+}
+
+.details__list > li,
+.faq__list > li {
+	display: block;
+	width: 100%;
+}
+
+.details__list > li + li {
+	margin-top: 18px;
+}
+
+.faq__list > li + li {
+	margin-top: 32px;
+}

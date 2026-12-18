@@ -15,7 +15,7 @@ $lead          = $posts_page_id
 	? get_post_field( 'post_excerpt', $posts_page_id )
 	: 'Разбираем вопросы лечения зависимостей простым языком: как действуют препараты, чего ждать на приёме и как поддержать близкого.';
 ?>
-	<main class="main">
+	<main class="main" id="amb-main">
 		<article>
 
 			<section class="intro intro_service">

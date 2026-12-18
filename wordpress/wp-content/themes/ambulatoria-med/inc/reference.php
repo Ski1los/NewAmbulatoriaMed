@@ -97,7 +97,7 @@ function amb_ref_content() {
 		return (string) file_get_contents( $file );
 	}
 
-	return '<main class="main"><div class="content" style="padding:60px 0"><p>Контент страницы ещё не заполнен.</p></div></main>';
+	return '<main class="main" id="amb-main"><div class="content" style="padding:60px 0"><p>Контент страницы ещё не заполнен.</p></div></main>';
 }
 
 /**
@@ -123,16 +123,19 @@ function amb_ref_assets() {
 		amb_asset_version( 'assets/css/ref.css' )
 	);
 
-	wp_add_inline_style(
-		'amb-ref',
-		'.header a.is-current,.footer a.is-current{color:#9e0618!important;font-weight:700;}'
+	// Шапка, меню и подвал: отдельный слой стилей и поведения.
+	wp_enqueue_style(
+		'amb-ui',
+		AMB_URI . '/assets/css/amb-ui.css',
+		array( 'amb-ref' ),
+		amb_asset_version( 'assets/css/amb-ui.css' )
 	);
 
 	wp_enqueue_script(
-		'amb-ref-nav',
-		AMB_URI . '/assets/js/ref-nav.js',
+		'amb-ui',
+		AMB_URI . '/assets/js/amb-ui.js',
 		array(),
-		amb_asset_version( 'assets/js/ref-nav.js' ),
+		amb_asset_version( 'assets/js/amb-ui.js' ),
 		true
 	);
 }

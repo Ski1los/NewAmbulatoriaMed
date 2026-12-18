@@ -1,75 +1,69 @@
 <?php
 /**
- * Обычная страница.
- *
- * Поддерживает два режима:
- *   1) контент из секций (.amb-section / .hero) — выводится на всю ширину;
- *   2) обычный текст — типографика статьи + боковая колонка с контактами.
+ * Обычная страница WordPress в дизайне референса.
  *
  * @package ambulatoria
  */
 
 defined( 'ABSPATH' ) || exit;
 
-get_header();
-amb_breadcrumbs();
+amb_ref_document_start();
 
 while ( have_posts() ) :
 	the_post();
 
-	$content   = get_the_content();
-	$is_sectioned = false !== strpos( $content, 'amb-section' ) || false !== strpos( $content, 'class="hero"' );
+	$amb_html = amb_ref_format_article( get_the_content() );
+	$amb_html = apply_filters( 'the_content', $amb_html );
 	?>
+	<main class="main" id="amb-main">
+		<article>
 
-	<article id="post-<?php the_ID(); ?>" <?php post_class( $is_sectioned ? 'page-sectioned' : 'page-default' ); ?>>
+			<section class="intro intro_service">
+				<div class="content" style="padding:56px 0 30px;max-width:1100px;">
+					<nav class="intro__breadcrambs" aria-label="Breadcrumb">
+						<ul itemscope itemtype="https://schema.org/BreadcrumbList">
+							<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+								<a href="/" itemprop="item"><span itemprop="name">Клиника Амбулатория здоровья в Омске</span></a>
+								<meta itemprop="position" content="1" />
+							</li>
+							<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+								<span itemprop="name"><?php the_title(); ?></span>
+								<meta itemprop="position" content="2" />
+							</li>
+						</ul>
+					</nav>
 
-		<?php if ( $is_sectioned ) : ?>
+					<h1 class="intro__title intro__title_service"><?php the_title(); ?></h1>
+				</div>
+			</section>
 
-			<?php if ( false === strpos( $content, '<h1' ) ) : ?>
-				<div class="amb-section amb-section--tight">
-					<div class="amb-container">
-						<header class="amb-section-head">
-							<h1><?php the_title(); ?></h1>
-						</header>
+			<section class="text-section text-block">
+				<div class="content">
+					<div class="container">
+						<?php echo $amb_html; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					</div>
 				</div>
-			<?php endif; ?>
+			</section>
 
-			<?php the_content(); ?>
-
-		<?php else : ?>
-
-			<div class="amb-section">
-				<div class="amb-container">
-					<div class="article-layout">
-						<div>
-							<header class="amb-section-head">
-								<h1><?php the_title(); ?></h1>
-							</header>
-							<div class="prose">
-								<?php the_content(); ?>
-							</div>
+			<section class="section-offset">
+				<div class="content">
+					<div style="background:#f4fbf9;border:1px solid #d9eeea;border-radius:18px;padding:32px;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+						<div style="flex:1;min-width:260px;">
+							<p style="margin:0 0 6px;font-size:21px;font-weight:800;color:#193e3b;">Нужна помощь или консультация?</p>
+							<p style="margin:0;color:#58667e;">Врач-нарколог ответит круглосуточно, анонимно и бесплатно.</p>
 						</div>
-						<aside class="article-layout__aside">
-							<div class="aside-card aside-card--cta">
-								<h3>Нужна помощь?</h3>
-								<p>Врач-нарколог ответит круглосуточно и подскажет, что делать.</p>
-								<a class="aside-card__phone" href="<?php echo esc_url( amb_phone_href() ); ?>" data-amb-goal="call"><?php echo esc_html( amb_phone() ); ?></a>
-								<a class="btn btn--white btn--sm btn--block" href="<?php echo esc_url( amb_phone_href() ); ?>" data-amb-goal="call">Вызвать врача</a>
-							</div>
-							<div class="aside-card">
-								<h3>Контакты</h3>
-								<?php echo do_shortcode( '[amb_contacts]' ); ?>
-							</div>
-						</aside>
+						<div style="display:flex;gap:12px;flex-wrap:wrap;">
+							<a class="button button_red button_large" href="tel:+73812356703">+7 (3812) 35-67-03</a>
+							<button class="button button_green button_large popup-btn" type="button"
+								data-path="popup-intro" data-title="Получить консультацию">Заказать звонок</button>
+						</div>
 					</div>
 				</div>
-			</div>
+			</section>
 
-		<?php endif; ?>
-	</article>
-
+		</article>
+	</main>
 	<?php
 endwhile;
 
-get_footer();
+amb_ref_document_end();

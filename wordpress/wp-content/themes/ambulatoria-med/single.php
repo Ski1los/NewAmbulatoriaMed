@@ -22,7 +22,7 @@ while ( have_posts() ) :
 		)
 	);
 	?>
-	<main class="main">
+	<main class="main" id="amb-main">
 		<article>
 
 			<section class="intro intro_service">

@@ -1,50 +1,18 @@
 <?php
 /**
- * Архив записей: новости и статьи блога.
+ * Архивы записей и рубрик в дизайне референса.
  *
  * @package ambulatoria
  */
 
 defined( 'ABSPATH' ) || exit;
 
-get_header();
-amb_breadcrumbs();
-?>
+$amb_title = wp_strip_all_tags( get_the_archive_title() );
+$amb_title = $amb_title ? $amb_title : 'Новости и статьи';
 
-<section class="amb-section">
-	<div class="amb-container">
-		<header class="amb-section-head">
-			<span class="amb-eyebrow"><?php echo is_search() ? 'Поиск' : 'Блог и новости'; ?></span>
-			<h1><?php echo wp_kses_post( get_the_archive_title() ?: 'Новости и статьи' ); ?></h1>
-			<p class="amb-lead">Разбираем вопросы лечения зависимостей простым языком: как действуют препараты, чего ждать на приёме, как поддержать близкого.</p>
-		</header>
-
-		<?php if ( have_posts() ) : ?>
-			<div class="amb-grid amb-grid--3">
-				<?php
-				while ( have_posts() ) :
-					the_post();
-					get_template_part( 'template-parts/card', 'post' );
-				endwhile;
-				?>
-			</div>
-
-			<?php
-			the_posts_pagination( array(
-				'mid_size'  => 2,
-				'prev_text' => '←',
-				'next_text' => '→',
-				'class'     => 'pagination',
-			) );
-			?>
-		<?php else : ?>
-			<div class="amb-note">
-				<?php echo amb_icon( 'info', 20 ); ?>
-				<p style="margin:0">Пока нет опубликованных материалов. Загляните позже или позвоните нам — ответим на любой вопрос.</p>
-			</div>
-		<?php endif; ?>
-	</div>
-</section>
-
-<?php
-get_footer();
+amb_ref_document_start();
+amb_ref_posts_screen(
+	$amb_title,
+	'Разбираем вопросы лечения зависимостей простым языком: как действуют препараты, чего ждать на приёме, как поддержать близкого.'
+);
+amb_ref_document_end();

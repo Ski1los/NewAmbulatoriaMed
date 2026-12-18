@@ -337,3 +337,26 @@ function amb_force_404() {
 	}
 }
 add_action( 'template_redirect', 'amb_force_404' );
+
+/**
+ * Иконки сайта: фирменный знак из логотипа.
+ *
+ * @return void
+ */
+function amb_favicon_links() {
+	$base = AMB_URI . '/assets/img';
+
+	printf(
+		'<link rel="icon" href="%1$s/favicon-32.png" sizes="32x32" type="image/png">' . "\n",
+		esc_url( $base )
+	);
+	printf(
+		'<link rel="icon" href="%1$s/favicon-192.png" sizes="192x192" type="image/png">' . "\n",
+		esc_url( $base )
+	);
+	printf(
+		'<link rel="apple-touch-icon" href="%1$s/apple-touch-icon.png">' . "\n",
+		esc_url( $base )
+	);
+}
+add_action( 'wp_head', 'amb_favicon_links', 1 );

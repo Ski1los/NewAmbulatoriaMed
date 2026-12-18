@@ -96,3 +96,116 @@ function amb_ref_format_article( $html ) {
 
 	return (string) $html;
 }
+
+/**
+ * Постраничная навигация в стиле референса.
+ *
+ * @return void
+ */
+function amb_ref_pagination() {
+	$links = paginate_links(
+		array(
+			'type'      => 'array',
+			'prev_text' => '← Назад',
+			'next_text' => 'Вперёд →',
+		)
+	);
+
+	if ( ! $links ) {
+		return;
+	}
+
+	echo '<div style="display:flex;justify-content:center;gap:12px;margin-top:36px;flex-wrap:wrap;">';
+
+	foreach ( $links as $link ) {
+		$is_current = false !== strpos( $link, 'current' );
+		$url        = '';
+		if ( preg_match( '/href=[\'"]([^\'"]+)[\'"]/', $link, $m ) ) {
+			$url = $m[1];
+		}
+		$label = trim( wp_strip_all_tags( $link ) );
+		printf(
+			'<a class="button %1$s button_medium" href="%2$s" style="min-width:64px;text-align:center;%3$s">%4$s</a>',
+			$is_current ? 'button_green' : 'button_red',
+			esc_url( $url ? $url : '#' ),
+			$is_current ? 'opacity:1;' : 'background:#fff;color:#0a6a63;border:1px solid #d9eeea;',
+			esc_html( $label )
+		);
+	}
+
+	echo '</div>';
+}
+
+/**
+ * Экран со списком материалов: шапка раздела, сетка карточек, пагинация.
+ * Использует текущий цикл WordPress.
+ *
+ * @param string $title       Заголовок.
+ * @param string $lead        Подзаголовок.
+ * @param bool   $show_search Показывать ли форму поиска.
+ * @return void
+ */
+function amb_ref_posts_screen( $title, $lead = '', $show_search = false ) {
+	?>
+	<main class="main" id="amb-main">
+		<article>
+
+			<section class="intro intro_service">
+				<div class="content" style="padding:56px 0 36px;max-width:1100px;">
+					<nav class="intro__breadcrambs" aria-label="Breadcrumb">
+						<ul itemscope itemtype="https://schema.org/BreadcrumbList">
+							<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+								<a href="/" itemprop="item"><span itemprop="name">Клиника Амбулатория здоровья в Омске</span></a>
+								<meta itemprop="position" content="1" />
+							</li>
+							<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+								<span itemprop="name"><?php echo esc_html( $title ); ?></span>
+								<meta itemprop="position" content="2" />
+							</li>
+						</ul>
+					</nav>
+
+					<h1 class="intro__title intro__title_service"><?php echo esc_html( $title ); ?></h1>
+
+					<?php if ( $lead ) : ?>
+						<p style="max-width:780px;font-size:19px;line-height:1.5;color:#58667e;margin:0 0 10px;"><?php echo esc_html( $lead ); ?></p>
+					<?php endif; ?>
+
+					<?php if ( $show_search ) : ?>
+						<form role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>"
+							style="display:flex;gap:10px;margin:18px 0 0;max-width:560px;flex-wrap:wrap;">
+							<label class="screen-reader-text" for="amb-s">Поиск по сайту</label>
+							<input id="amb-s" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>"
+								placeholder="Например: вывод из запоя"
+								style="flex:1;min-width:200px;padding:14px 18px;border:1.5px solid #d9eeea;border-radius:100px;font:inherit;">
+							<button class="button button_red button_medium" type="submit">Найти</button>
+						</form>
+					<?php endif; ?>
+				</div>
+			</section>
+
+			<section class="section-offset doctors">
+				<div class="content doctors__content">
+					<?php if ( have_posts() ) : ?>
+						<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px;align-items:stretch;">
+							<?php
+							while ( have_posts() ) :
+								the_post();
+								amb_ref_post_card();
+							endwhile;
+							?>
+						</div>
+						<?php amb_ref_pagination(); ?>
+					<?php else : ?>
+						<p style="text-align:center;color:#58667e;font-size:17px;">
+							Ничего не нашлось. Попробуйте другой запрос или позвоните нам:
+							<a href="tel:+73812356703" style="color:#166d6d;font-weight:700;">+7 (3812) 35-67-03</a>.
+						</p>
+					<?php endif; ?>
+				</div>
+			</section>
+
+		</article>
+	</main>
+	<?php
+}

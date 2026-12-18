@@ -35,6 +35,7 @@ on:
       - 'wordpress/wp-content/themes/**'
       - 'wordpress/wp-content/mu-plugins/**'
       - 'deploy/wp-content.htaccess'
+      - 'deploy/root.htaccess'
       - '.github/workflows/deploy.yml'
 
 concurrency:
@@ -145,6 +146,29 @@ jobs:
           fi
           if [ "$TARGET" != "theme" ]; then
             upload "build/mu" "$remote_mu"
+          fi
+
+          # Корневой .htaccess: без него «красивые» адреса (/ceny/, /news/ …) не доходят до
+          # WordPress и хостинг отдаёт свою статическую страницу «404. Файл не найден».
+          site_root=$(dirname "${FTP_PATH%/}")
+          root_htaccess="${site_root%/}/.htaccess"
+          echo "▸ deploy/root.htaccess → ${root_htaccess}"
+
+          if lftp -c "${lftp_settings} open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; get '${root_htaccess}' -o /tmp/root.htaccess.prev;" 2>/dev/null; then
+            echo "  старый файл сохраняем рядом как .htaccess.prev"
+            lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; put '/tmp/root.htaccess.prev' -o '${site_root%/}/.htaccess.prev';" || true
+          else
+            echo "  файла не было — создаём новый"
+          fi
+
+          lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; put 'deploy/root.htaccess' -o '${root_htaccess}';"
+
+          # Проверяем, что правила действительно легли.
+          if lftp -c "${lftp_settings} open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; get '${root_htaccess}' -o /tmp/root.check;" 2>/dev/null \
+             && grep -q 'RewriteRule . /index.php' /tmp/root.check; then
+            echo "✅ правила перезаписи на месте"
+          else
+            echo "::warning::не удалось подтвердить корневой .htaccess — проверьте сайт вручную"
           fi
 
           # Запрет индексации статики (картинки, CSS, PDF): заголовок из wp-content/.htaccess

@@ -1,0 +1,18 @@
+# --- Запрет индексации: добавьте этот блок в .htaccess в корне сайта ---
+# Работает и для статики (картинки, CSS, PDF), которую PHP не отдаёт.
+
+<IfModule mod_headers.c>
+	Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+	# Дублирующая защита для картинок и документов:
+	<FilesMatch "\.(jpe?g|png|gif|webp|svg|pdf|docx?|xlsx?)$">
+		Header set X-Robots-Tag "noindex, noimageindex, noarchive"
+	</FilesMatch>
+</IfModule>
+
+# Никакой индексации оглавлений каталогов
+Options -Indexes
+
+# Не отдавать наружу конфиги и бэкапы
+<FilesMatch "^(wp-config\.php|\.htaccess|\.htpasswd|.*\.(sql|log|bak|old|zip|tar|gz))$">
+	Require all denied
+</FilesMatch>

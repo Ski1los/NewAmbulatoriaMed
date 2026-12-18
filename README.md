@@ -177,3 +177,6 @@ SITE_URL=https://stand.iaglobus.ru npm run export   # dist/ambulatoria-med.zip, 
 
 Автовыкладка: Actions → **deploy** (FTP/FTPS/SFTP, секреты `FTP_HOST`, `FTP_USER`,
 `FTP_PASSWORD`, `FTP_PATH`). Подробно — [`deploy/README.md`](deploy/README.md).
+
+Пошаговая инструкция для панели хостинга (поддомен, база, тема, запрет индексации,
+проверки) — [`deploy/ХОСТИНГ-ШАГ-ЗА-ШАГОМ.md`](deploy/ХОСТИНГ-ШАГ-ЗА-ШАГОМ.md).

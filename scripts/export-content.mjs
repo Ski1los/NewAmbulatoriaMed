@@ -391,6 +391,8 @@ async function main() {
 	);
 	console.log('▸ dist/ШАГ-ЗА-ШАГОМ.md');
 	await cp(path.join(ROOT, 'deploy/README.md'), path.join(DIST, 'УСТАНОВКА.md'));
+	await cp(path.join(ROOT, 'deploy/ХОСТИНГ-ШАГ-ЗА-ШАГОМ.md'), path.join(DIST, 'ХОСТИНГ-ШАГ-ЗА-ШАГОМ.md'));
+	await cp(path.join(ROOT, 'deploy/htaccess-noindex.txt'), path.join(DIST, 'htaccess-noindex.txt'));
 
 	await writeFile(
 		path.join(DIST, 'INSTALL.txt'),

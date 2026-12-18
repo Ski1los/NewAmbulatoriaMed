@@ -118,6 +118,43 @@ function amb_private_headers() {
 add_action( 'send_headers', 'amb_private_headers' );
 
 /**
+ * Мета-тег robots в <head>: noindex для стенда и режима «только noindex».
+ *
+ * @param array $robots Директивы ядра.
+ * @return array
+ */
+function amb_noindex_meta( $robots ) {
+	if ( ! amb_private_mode() && ! amb_noindex_only() ) {
+		return $robots;
+	}
+
+	return array(
+		'noindex'      => true,
+		'nofollow'     => true,
+		'noarchive'    => true,
+		'nosnippet'    => true,
+		'noimageindex' => true,
+	);
+}
+add_filter( 'wp_robots', 'amb_noindex_meta', 999 );
+
+/**
+ * Принудительно включаем «Попросить поисковые системы не индексировать сайт».
+ *
+ * @return void
+ */
+function amb_noindex_option() {
+	if ( ! amb_private_mode() && ! amb_noindex_only() ) {
+		return;
+	}
+
+	if ( '0' !== (string) get_option( 'blog_public' ) ) {
+		update_option( 'blog_public', '0' );
+	}
+}
+add_action( 'init', 'amb_noindex_option', 20 );
+
+/**
  * robots.txt: полный запрет обхода на стенде.
  *
  * @param string $output Содержимое.

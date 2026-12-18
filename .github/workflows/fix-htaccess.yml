@@ -1,0 +1,72 @@
+name: fix-htaccess
+
+# Точечная выкладка корневого .htaccess: один маленький файл вместо всей темы.
+# Нужна, когда хостинг рвёт долгую SFTP-сессию, а починить надо быстро.
+#
+# Запуск: коммит с меткой [htaccess].
+
+on:
+  push:
+    branches: ['**']
+
+jobs:
+  put:
+    if: contains(github.event.head_commit.message, '[htaccess]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Установить lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Выложить корневой .htaccess
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+        run: |
+          set -uo pipefail
+
+          R="${FTP_PATH%/}"
+          SITE=$(dirname "$R")
+          DEST="${SITE%/}/.htaccess"
+          PORT="${FTP_PORT:-22}"
+          URL="sftp://${FTP_HOST}:${PORT}"
+
+          settings="
+            set net:max-retries 4;
+            set net:timeout 30;
+            set sftp:auto-confirm yes;
+            set ssl:verify-certificate no;
+          "
+
+          echo "▸ ${DEST}"
+
+          for attempt in 1 2 3 4; do
+            echo "попытка ${attempt}"
+            if lftp -c "${settings} open -u '${FTP_USER}','${FTP_PASSWORD}' '${URL}'; put 'deploy/root.htaccess' -o '${DEST}';"; then
+              echo "✅ загружено"
+              break
+            fi
+            sleep 15
+            if [ "${attempt}" = "4" ]; then echo "::error::не удалось выложить .htaccess"; exit 1; fi
+          done
+
+          echo "▸ проверка"
+          for attempt in 1 2 3; do
+            if lftp -c "${settings} open -u '${FTP_USER}','${FTP_PASSWORD}' '${URL}'; get '${DEST}' -o /tmp/check.htaccess;"; then
+              if grep -q 'RewriteRule . /index.php' /tmp/check.htaccess; then
+                echo "✅ правила перезаписи на месте ($(wc -c < /tmp/check.htaccess) байт)"
+                exit 0
+              fi
+              echo "::error::файл загружен, но правил перезаписи в нём нет"
+              exit 1
+            fi
+            sleep 15
+          done
+
+          echo "::error::не удалось прочитать файл обратно"
+          exit 1

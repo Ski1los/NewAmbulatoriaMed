@@ -109,10 +109,18 @@ function amb_ref_assets() {
 	wp_deregister_style( 'amb-main-inline' );
 	wp_dequeue_script( 'amb-site' );
 
+	// Базовые стили Swiper идут до ref.css, чтобы референс мог их переопределять.
+	wp_enqueue_style(
+		'amb-swiper',
+		AMB_URI . '/assets/js/vendor/swiper-bundle.min.css',
+		array(),
+		amb_asset_version( 'assets/js/vendor/swiper-bundle.min.css' )
+	);
+
 	wp_enqueue_style(
 		'amb-ref',
 		AMB_URI . '/assets/css/ref.css',
-		array(),
+		array( 'amb-swiper' ),
 		amb_asset_version( 'assets/css/ref.css' )
 	);
 
@@ -125,9 +133,17 @@ function amb_ref_assets() {
 	);
 
 	wp_enqueue_script(
+		'amb-swiper',
+		AMB_URI . '/assets/js/vendor/swiper-bundle.min.js',
+		array(),
+		amb_asset_version( 'assets/js/vendor/swiper-bundle.min.js' ),
+		true
+	);
+
+	wp_enqueue_script(
 		'amb-ui',
 		AMB_URI . '/assets/js/amb-ui.js',
-		array(),
+		array( 'amb-swiper' ),
 		amb_asset_version( 'assets/js/amb-ui.js' ),
 		true
 	);

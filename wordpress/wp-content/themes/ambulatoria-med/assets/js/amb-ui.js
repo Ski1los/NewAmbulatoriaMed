@@ -377,6 +377,98 @@
 	}
 
 	/* ------------------------------------------------------------------
+	 * Слайдеры (Swiper)
+	 *
+	 * Разметка пришла из референса: .swiper-wrapper + .swiper-slide, но без
+	 * библиотеки карточки выкладывались в один ряд и обрезались по краю.
+	 * Здесь подключаем Swiper и настраиваем количество карточек по ширине экрана.
+	 * ---------------------------------------------------------------- */
+	function navigationFor(el) {
+		var scope = el.closest('section') || el.parentElement;
+		if (!scope) return null;
+
+		var prev = scope.querySelector('.nav-btn_prev');
+		var next = scope.querySelector('.nav-btn_next');
+		if (!prev || !next) return null;
+
+		return {
+			prevEl: prev,
+			nextEl: next,
+			disabledClass: 'swiper-button-disabled'
+		};
+	}
+
+	function initSliders() {
+		if (!window.Swiper) return;
+
+		var configs = [
+			[
+				'.doctors__slider',
+				{ slidesPerView: 1, breakpoints: { 640: { slidesPerView: 2 }, 992: { slidesPerView: 3 }, 1200: { slidesPerView: 4 } } }
+			],
+			[
+				'.reviews__inner',
+				{ slidesPerView: 1, breakpoints: { 640: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } } }
+			],
+			[
+				'.advantages__swiper',
+				{ slidesPerView: 1, spaceBetween: 16, breakpoints: { 480: { slidesPerView: 2 }, 992: { slidesPerView: 4 } } }
+			],
+			[
+				'.s-facts-block__swiper',
+				{ slidesPerView: 1, breakpoints: { 640: { slidesPerView: 2 }, 992: { slidesPerView: 3 } } }
+			],
+			[
+				'.license__inner',
+				{ slidesPerView: 2, breakpoints: { 640: { slidesPerView: 3 }, 992: { slidesPerView: 4 } } }
+			]
+		];
+
+		configs.forEach(function (config) {
+			Array.prototype.forEach.call(doc.querySelectorAll(config[0]), function (el) {
+				if (el.dataset.ambSlider === '1') return;
+				if (!el.querySelector('.swiper-wrapper')) return;
+
+				el.dataset.ambSlider = '1';
+				el.classList.add('swiper');
+
+				var options = Object.assign(
+					{ spaceBetween: 20, watchOverflow: true, observer: true, observeParents: true, watchSlidesProgress: true },
+					config[1]
+				);
+
+				var navigation = navigationFor(el);
+				if (navigation) options.navigation = navigation;
+
+				var pagination = el.querySelector('.swiper-pagination');
+				if (pagination) options.pagination = { el: pagination, clickable: true };
+
+				try {
+					new window.Swiper(el, options);
+				} catch (error) {
+					// Старый браузер или нестандартная разметка — не роняем страницу.
+					el.removeAttribute('data-amb-slider');
+				}
+			});
+		});
+	}
+
+	/* ------------------------------------------------------------------
+	 * Раскрывающийся блок «Сертификаты»
+	 * ---------------------------------------------------------------- */
+	function wireLicenseToggles() {
+		Array.prototype.forEach.call(doc.querySelectorAll('.license__btn-view'), function (button) {
+			button.addEventListener('click', function () {
+				var block = button.parentElement.querySelector('.license__block-view');
+				if (!block) return;
+
+				button.classList.toggle('active');
+				block.classList.toggle('active');
+			});
+		});
+	}
+
+	/* ------------------------------------------------------------------
 	 * Тень у прилипшей шапки
 	 * ---------------------------------------------------------------- */
 	var header = doc.getElementById('ambHeader');
@@ -402,6 +494,8 @@
 		wireForms();
 		wireModal();
 		wireOrderButtons();
+		initSliders();
+		wireLicenseToggles();
 		updateSticky();
 	}
 

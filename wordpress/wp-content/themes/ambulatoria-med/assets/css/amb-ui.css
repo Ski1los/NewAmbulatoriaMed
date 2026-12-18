@@ -45,13 +45,14 @@ body {
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
-	padding: 13px 22px;
+	padding: 13px 24px;
 	border: 0;
-	border-radius: 10px;
+	border-radius: 27px;
 	font: inherit;
 	font-size: 15px;
-	font-weight: 600;
+	font-weight: 700;
 	line-height: 1.2;
+	text-align: center;
 	text-decoration: none;
 	cursor: pointer;
 	transition: background-color .16s ease, box-shadow .16s ease, transform .16s ease;
@@ -1033,4 +1034,173 @@ body.amb-modal-open {
 	.amb-modal__dialog {
 		animation: none;
 	}
+}
+
+/* ---------------------------------------------------------------------
+ * Карточка «Статья проверена врачом»
+ *
+ * В CSS референса стили карточки привязаны к секции .content-table.
+ * На части страниц (лечение наркомании, психиатрия, о клинике, врачи)
+ * блок стоит вне неё — без этих правил фото врача растягивалось на всю
+ * ширину и обрезалось. Значения повторяют референс.
+ * ------------------------------------------------------------------ */
+
+/* Карточка стоит прямо в <article>, вне контейнера .content —
+   без ограничения ширины она растягивалась на весь экран. */
+.table__author-wrap_page {
+	max-width: 1320px;
+	margin: 0 auto 24px;
+	padding: 0 12px;
+	background-color: transparent;
+	border-radius: 0;
+}
+
+.table__author-wrap_page .author {
+	display: block;
+	padding: 24px;
+	border-radius: 8px;
+	background-color: #fff;
+	box-shadow: 0 4px 18px rgba(0, 0, 0, .06);
+}
+
+.table__author-wrap .author__top {
+	display: flex;
+	justify-content: space-between;
+	padding-bottom: 8px;
+	border-bottom: 1px solid rgba(0, 0, 0, .1);
+	margin-bottom: 10px;
+}
+
+.table__author-wrap .author__top p {
+	font-size: 14px;
+	color: #545454;
+	margin: 0;
+}
+
+.table__author-wrap .author__top p.author__date {
+	color: rgba(0, 0, 0, .3);
+}
+
+.table__author-wrap .author__inner {
+	display: flex;
+	gap: 15px;
+	align-items: flex-start;
+}
+
+.table__author-wrap .author__photo {
+	display: block;
+	flex: 0 0 auto;
+	width: 80px;
+	height: 108px;
+	overflow: hidden;
+	border-radius: 6px;
+}
+
+.table__author-wrap .author__photo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 18%;
+}
+
+.table__author-wrap .author__info {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	min-width: 0;
+}
+
+.table__author-wrap .author__name {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.25;
+	color: #000;
+}
+
+.table__author-wrap .author__spec {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.35;
+	color: #545454;
+}
+
+@media (max-width: 560px) {
+	.table__author-wrap .author__inner {
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+	}
+
+	.table__author-wrap .author__info {
+		align-items: center;
+	}
+}
+
+/* ---------------------------------------------------------------------
+ * Слайдеры: карточки одинаковой высоты, стрелки и отключённое состояние
+ * ------------------------------------------------------------------ */
+
+.swiper {
+	overflow: hidden;
+}
+
+.doctors__slider .swiper-wrapper,
+.reviews__inner .swiper-wrapper,
+.advantages__inner,
+.s-facts-block__swiper .swiper-wrapper,
+.license__inner .swiper-wrapper {
+	align-items: stretch;
+}
+
+.doctors__slider .swiper-slide,
+.reviews__inner .swiper-slide {
+	height: auto;
+}
+
+.doctors__slider .doctors__photo {
+	height: 200px;
+	overflow: hidden;
+}
+
+.doctors__slider .doctors__photo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.nav-btn.swiper-button-disabled {
+	opacity: .3;
+	pointer-events: none;
+}
+
+.license__block-view.active {
+	max-height: 700px;
+}
+
+.swiper-pagination-bullet-active {
+	background: var(--amb-teal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.swiper-wrapper {
+		transition: none !important;
+	}
+}
+
+/* Иконка рядом с «Сертификаты»: в референсе у неё нет размеров,
+   а глобальное правило img{width:100%} растягивало её на всю строку. */
+.license__btn-view span {
+	display: inline-flex;
+	align-items: center;
+}
+
+.license__btn-view span img {
+	display: block;
+	width: 16px;
+	height: 16px;
+	object-fit: contain;
 }

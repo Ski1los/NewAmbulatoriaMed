@@ -1,0 +1,94 @@
+name: probe-sftp
+
+# Диагностика по SFTP: что реально лежит в корне сайта. Только чтение.
+# Отчёт публикуется комментарием в PR. Запуск: коммит с меткой [sftp].
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  probe:
+    if: contains(github.event.head_commit.message, '[sftp]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Установить lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Прочитать корень сайта
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+        run: |
+          set +e
+          PORT="${FTP_PORT:-22}"
+          URL="sftp://${FTP_HOST}:${PORT}"
+          settings="
+            set net:max-retries 2;
+            set net:timeout 25;
+            set sftp:auto-confirm yes;
+            set ssl:verify-certificate no;
+          "
+
+          lftp -c "${settings} open -u '${FTP_USER}','${FTP_PASSWORD}' '${URL}';
+            echo '--- pwd ---';
+            pwd ;
+            echo '--- корень (-a) ---';
+            cls -a -l ;
+            echo '--- wp-content (-a) ---';
+            cls -a -l 'wp-content' ;
+            echo '--- .htaccess корня (относительный путь) ---';
+            get '.htaccess' -o /tmp/root.htaccess ;
+            echo '--- .htaccess в wp-content ---';
+            get 'wp-content/.htaccess' -o /tmp/wpc.htaccess ;
+            echo '--- тема ---';
+            cls -l 'wp-content/themes/ambulatoria-med/assets/css' ;
+          " > /tmp/out.txt 2>&1
+
+          {
+            echo "### Корень сайта по SFTP ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            echo ""
+            echo '```'
+            sed -e "s/${FTP_PASSWORD}/***/g" /tmp/out.txt | head -70
+            echo '```'
+            echo ""
+            echo "| проверка | результат |"
+            echo "|---|---|"
+            if [ -s /tmp/root.htaccess ]; then
+              echo "| корневой .htaccess | есть, $(wc -c < /tmp/root.htaccess) байт |"
+              echo "| блок «BEGIN WordPress» | $(grep -c 'BEGIN WordPress' /tmp/root.htaccess) |"
+              echo "| «RewriteRule . /index.php» | $(grep -c 'RewriteRule . /index.php' /tmp/root.htaccess) |"
+              echo "| «RewriteEngine On» | $(grep -c 'RewriteEngine On' /tmp/root.htaccess) |"
+              echo "| «ErrorDocument»/«Redirect» | $(grep -cE 'ErrorDocument|Redirect' /tmp/root.htaccess) |"
+              echo ""
+              echo "Первые строки файла:"
+              echo ""
+              echo '```'
+              head -25 /tmp/root.htaccess
+              echo '```'
+            else
+              echo "| корневой .htaccess | **нет или не читается** |"
+            fi
+            if [ -s /tmp/wpc.htaccess ]; then
+              echo "| .htaccess в wp-content | есть, $(wc -c < /tmp/wpc.htaccess) байт |"
+            else
+              echo "| .htaccess в wp-content | нет |"
+            fi
+          } > /tmp/report.md
+
+          cat /tmp/report.md
+
+      - name: Опубликовать отчёт
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment 1 --repo "${{ github.repository }}" --body-file /tmp/report.md || true

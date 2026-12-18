@@ -6,7 +6,7 @@ name: deploy
 #   FTP_HOST      — хост, например ftp.iaglobus.ru или iaglobus.ru
 #   FTP_USER      — логин FTP/SSH
 #   FTP_PASSWORD  — пароль
-#   FTP_PATH      — путь до wp-content на сервере, например /iaglobus.ru/stand/wp-content
+#   FTP_PATH      — путь до wp-content на сервере, например /domains/stand.iaglobus.ru/wp-content
 #   FTP_PROTOCOL  — необязательно: ftp (по умолчанию), ftps или sftp
 #   FTP_PORT      — необязательно: 21 (ftp/ftps) или 22 (sftp)
 #

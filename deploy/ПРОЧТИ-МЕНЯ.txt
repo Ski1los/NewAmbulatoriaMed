@@ -27,7 +27,8 @@
 
 Порядок действий (коротко)
 --------------------------
-  1. Поддомен stand → корень /home/<логин>/iaglobus.ru/stand/
+  1. Поддомен stand → корень /home/<логин>/domains/stand.iaglobus.ru/
+     (так он называется в файловом менеджере Jino)
   2. SSL Let's Encrypt + редирект HTTP → HTTPS
   3. База MySQL utf8mb4, записать 4 значения
   4. Установить WordPress из панели, логин НЕ admin

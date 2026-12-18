@@ -1,0 +1,91 @@
+name: probe-sftp
+
+# Диагностика по SFTP: что реально лежит на хостинге.
+# Ничего не меняет, только читает и публикует отчёт комментарием в PR.
+# Запуск: коммит с меткой [sftp].
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  probe:
+    if: contains(github.event.head_commit.message, '[sftp]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Установить lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Прочитать дерево сайта
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+        run: |
+          set +e
+          R="${FTP_PATH%/}"
+          SITE=$(dirname "$R")
+          PORT="${FTP_PORT:-22}"
+
+          echo "FTP_PATH = $R"
+          echo "корень сайта = $SITE"
+
+          lftp -c "
+            set net:timeout 25;
+            set net:max-retries 2;
+            set sftp:auto-confirm yes;
+            open -u '${FTP_USER}','${FTP_PASSWORD}' 'sftp://${FTP_HOST}:${PORT}';
+            cls -l '${SITE}' ;
+            echo '--- wp-content ---' ;
+            cls -l '${R}' ;
+            echo '--- themes ---' ;
+            cls -l '${R}/themes' ;
+            echo '--- css темы ---' ;
+            cls -l '${R}/themes/ambulatoria-med/assets/css' ;
+            get '${SITE}/.htaccess' -o /tmp/root.htaccess ;
+            get '${R}/.htaccess' -o /tmp/wpc.htaccess ;
+          " > /tmp/out.txt 2>&1
+
+          {
+            echo "### Что лежит на хостинге ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            echo ""
+            echo "Путь выкладки: \`$R\`"
+            echo ""
+            echo '```'
+            sed -e "s/${FTP_PASSWORD}/***/g" /tmp/out.txt | head -80
+            echo '```'
+            echo ""
+            echo "| проверка | результат |"
+            echo "|---|---|"
+            if [ -f /tmp/root.htaccess ]; then
+              WPBLOCK=$(grep -c "BEGIN WordPress" /tmp/root.htaccess)
+              REWRITE=$(grep -c "RewriteRule . /index.php" /tmp/root.htaccess)
+              SIZE=$(wc -c < /tmp/root.htaccess)
+              echo "| корневой .htaccess | есть, ${SIZE} байт |"
+              echo "| в нём блок «# BEGIN WordPress» | ${WPBLOCK} |"
+              echo "| в нём «RewriteRule . /index.php» | ${REWRITE} |"
+            else
+              echo "| корневой .htaccess | **не найден** |"
+            fi
+            if [ -f /tmp/wpc.htaccess ]; then
+              echo "| .htaccess в wp-content | есть, $(wc -c < /tmp/wpc.htaccess) байт |"
+            else
+              echo "| .htaccess в wp-content | не найден |"
+            fi
+          } > /tmp/report.md
+
+          cat /tmp/report.md
+
+      - name: Опубликовать отчёт
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment 1 --repo "${{ github.repository }}" --body-file /tmp/report.md || true

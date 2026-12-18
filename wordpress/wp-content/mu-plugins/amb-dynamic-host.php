@@ -33,6 +33,18 @@ function amb_is_dev_host() {
 
 
 /**
+ * Хост открывается через HTTPS-прокси (превью-домены), хотя до PHP
+ * запрос доходит по http.
+ *
+ * @return bool
+ */
+function amb_is_proxy_host() {
+	$host = isset( $_SERVER['HTTP_HOST'] ) ? strtolower( (string) $_SERVER['HTTP_HOST'] ) : '';
+	return (bool) preg_match( '/\.(e2b\.app|e2b\.dev|vercel\.app|ngrok\.io)(:\d+)?$/', $host );
+}
+
+
+/**
  * Запрос пришёл на локальный адрес?
  *
  * @return bool
@@ -61,9 +73,11 @@ function amb_request_scheme() {
 		return 'https';
 	}
 
-	// Внешний домен превью всегда открывается по HTTPS, даже если до PHP
-	// запрос дошёл по http: иначе браузер заблокирует стили как mixed content.
-	return 'https';
+	// Внешний домен превью открывается по HTTPS, даже если до PHP запрос дошёл
+	// по http: иначе браузер заблокирует стили как mixed content.
+	// На обычном хостинге без сертификата схему не подменяем — иначе сайт
+	// начнёт редиректить на https и отдаст ERR_SSL_UNRECOGNIZED_NAME_ALERT.
+	return amb_is_proxy_host() ? 'https' : 'http';
 }
 
 /**
@@ -154,6 +168,11 @@ function amb_host_rewrite_rules() {
  * @return string
  */
 function amb_rewrite_hosts( $html ) {
+	// На реальном домене адреса не трогаем: там WordPress работает штатно.
+	if ( ! amb_is_dev_host() ) {
+		return $html;
+	}
+
 	list( $origins, $target ) = amb_host_rewrite_rules();
 
 	foreach ( $origins as $origin ) {
@@ -190,6 +209,11 @@ function amb_start_host_buffer() {
 		return;
 	}
 
+	// Стенды только: на боевом домене не буферизуем вывод вообще.
+	if ( ! amb_is_dev_host() ) {
+		return;
+	}
+
 	// REST и фиды отдают абсолютные адреса по спецификации — их не трогаем.
 	if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
 		return;
@@ -216,7 +240,14 @@ add_filter( 'wp_redirect', 'amb_rewrite_host_redirect', 999 );
 add_filter( 'wp_safe_redirect_fallback', 'amb_rewrite_host_redirect', 999 );
 
 // Внешний домен превью работает по HTTPS, даже если прокси передал запрос по http.
-if ( ! amb_is_loopback_host() && empty( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && ! empty( $_SERVER['HTTP_HOST'] ) ) {
+// Только прокси-хосты: на хостинге без сертификата HTTPS не выдумываем.
+if (
+	amb_is_dev_host()
+	&& amb_is_proxy_host()
+	&& ! amb_is_loopback_host()
+	&& empty( $_SERVER['HTTP_X_FORWARDED_PROTO'] )
+	&& empty( $_SERVER['HTTPS'] )
+) {
 	$_SERVER['HTTPS'] = 'on';
 }
 

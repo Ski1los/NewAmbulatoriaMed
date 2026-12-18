@@ -454,6 +454,71 @@
 	}
 
 	/* ------------------------------------------------------------------
+	 * Аккордеоны «вопрос — ответ»
+	 *
+	 * В референсе ответ раскрывает скрипт: он вешает .active на обёртку
+	 * вопроса и задаёт inline max-height блоку ответа (.faq__answer и
+	 * .details__answer в CSS схлопнуты в 0). Без этого «плюсики» не
+	 * реагировали на клик.
+	 * ---------------------------------------------------------------- */
+	function wireAccordions() {
+		var groups = [
+			{ trigger: '.faq__question-wrapper', answer: '.faq__answer' },
+			{ trigger: '.details__question-wrapper', answer: '.details__answer' }
+		];
+
+		var opened = [];
+
+		function recalc() {
+			opened.forEach(function (pair) {
+				pair[1].style.maxHeight = pair[1].scrollHeight + 32 + 'px';
+			});
+		}
+
+		groups.forEach(function (group) {
+			Array.prototype.forEach.call(doc.querySelectorAll(group.trigger), function (trigger) {
+				var item = trigger.closest('li') || trigger.parentElement;
+				var answer = item ? item.querySelector(group.answer) : null;
+				if (!answer) return;
+
+				trigger.setAttribute('role', 'button');
+				trigger.setAttribute('tabindex', '0');
+				trigger.setAttribute('aria-expanded', 'false');
+
+				function toggle() {
+					var isOpen = trigger.classList.toggle('active');
+					trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+					answer.style.maxHeight = isOpen ? answer.scrollHeight + 32 + 'px' : '';
+
+					var index = opened.findIndex(function (pair) { return pair[0] === trigger; });
+					if (isOpen && index === -1) opened.push([trigger, answer]);
+					if (!isOpen && index !== -1) opened.splice(index, 1);
+				}
+
+				trigger.addEventListener('click', toggle);
+				trigger.addEventListener('keydown', function (event) {
+					if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+						event.preventDefault();
+						toggle();
+					}
+				});
+			});
+		});
+
+		window.addEventListener('resize', recalc, { passive: true });
+
+		// «Показать все» в блоке МКБ-10
+		Array.prototype.forEach.call(doc.querySelectorAll('.details__code-btn'), function (button) {
+			button.addEventListener('click', function () {
+				var scope = button.closest('.details') || doc;
+				var cards = scope.querySelector('.details__cards');
+				var isOpen = button.classList.toggle('open');
+				if (cards) cards.classList.toggle('open', isOpen);
+			});
+		});
+	}
+
+	/* ------------------------------------------------------------------
 	 * Раскрывающийся блок «Сертификаты»
 	 * ---------------------------------------------------------------- */
 	function wireLicenseToggles() {
@@ -496,6 +561,7 @@
 		wireOrderButtons();
 		initSliders();
 		wireLicenseToggles();
+		wireAccordions();
 		updateSticky();
 	}
 

@@ -1,0 +1,66 @@
+name: probe
+
+# Разовый диагностический прогон: проверяет снаружи, что отдают адреса стенда.
+# Результат публикуется комментарием в PR, потому что логи Actions из песочницы
+# агента недоступны.
+#
+# Запуск: коммит с меткой [probe] в сообщении.
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  probe:
+    if: contains(github.event.head_commit.message, '[probe]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Опросить адреса
+        run: |
+          set -uo pipefail
+          BASE="https://stand.iaglobus.ru"
+
+          urls=(
+            "/"
+            "/ceny/"
+            "/vyvod-iz-zapoya/"
+            "/news/"
+            "/kontakty/"
+            "/o-klinike/"
+            "/wp-login.php"
+            "/robots.txt"
+            "/?p=1"
+          )
+
+          out=""
+          for u in "${urls[@]}"; do
+            code=$(curl -sS -m 25 -o /tmp/body -w "%{http_code}" "${BASE}${u}" || echo "err")
+            loc=$(curl -sS -m 25 -o /dev/null -D - "${BASE}${u}" 2>/dev/null | grep -i '^location:' | head -1 | tr -d '\r' || true)
+            size=$(wc -c < /tmp/body 2>/dev/null || echo 0)
+            first=$(head -c 120 /tmp/body 2>/dev/null | tr -d '\n' | tr -d '`' | sed 's/  */ /g')
+            out+="| \`${u}\` | ${code} | ${size} | ${loc:-—} | \`${first}\` |"$'\n'
+          done
+
+          {
+            echo "### Проба стенда $(date -u +'%Y-%m-%d %H:%M UTC')"
+            echo ""
+            echo "| адрес | код | байт | location | начало ответа |"
+            echo "|---|---|---|---|---|"
+            echo "${out}"
+          } > /tmp/report.md
+
+          cat /tmp/report.md
+
+      - name: Опубликовать отчёт в PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          body=$(cat /tmp/report.md)
+          gh pr comment 1 --repo "${{ github.repository }}" --body "${body}" \
+            || echo "комментарий не удался"

@@ -110,6 +110,16 @@ jobs:
             upload "build/mu" "$remote_mu"
           fi
 
+          # Запрет индексации статики (картинки, CSS, PDF): заголовок из wp-content/.htaccess
+          echo "▸ deploy/wp-content.htaccess → ${FTP_PATH%/}/.htaccess"
+          lftp -c "
+            set net:max-retries 3;
+            set net:timeout 25;
+            set ssl:verify-certificate no;
+            open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}';
+            put 'deploy/wp-content.htaccess' -o '${FTP_PATH%/}/.htaccess';
+          "
+
           echo "✅ Выложено. Проверьте сайт и, если нужно, откройте"
           echo "   Инструменты → «Амбулатория: контент» → «Заполнить сайт»."
 

@@ -328,6 +328,8 @@ async function main() {
 		{ recursive: true }
 	);
 	await cp(MU, path.join(staging, 'wp-content/mu-plugins'), { recursive: true });
+	// Запрет индексации статики: заголовок X-Robots-Tag для картинок и CSS.
+	await cp(path.join(ROOT, 'deploy/wp-content.htaccess'), path.join(staging, 'wp-content/.htaccess'));
 	const wpContentZip = zip('wp-content.zip', staging, ['wp-content']);
 	if (wpContentZip) console.log('▸ dist/wp-content.zip (тема + mu-plugins одним архивом)');
 	await rm(staging, { recursive: true, force: true });

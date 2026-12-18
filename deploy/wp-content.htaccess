@@ -1,0 +1,19 @@
+# --- Запрет индексации статики: wp-content/.htaccess ---
+# PHP отдаёт X-Robots-Tag только для страниц. Картинки, CSS и PDF отдаёт
+# сервер напрямую, поэтому заголовок ставим здесь — он охватит всё, что
+# лежит внутри wp-content (тема, uploads, плагины).
+#
+# Файл приезжает вместе с темой и обновляется автовыкладкой; править
+# .htaccess в корне сайта для этого не нужно.
+
+<IfModule mod_headers.c>
+	Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+</IfModule>
+
+# Никакой индексации оглавлений каталогов
+Options -Indexes
+
+# Не отдавать наружу бэкапы и архивы, если они случайно окажутся здесь
+<FilesMatch "\.(sql|log|bak|old|zip|tar|gz)$">
+	Require all denied
+</FilesMatch>

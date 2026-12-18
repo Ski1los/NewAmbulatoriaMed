@@ -107,15 +107,16 @@ jobs:
 
           # Общие настройки соединения: щадящий параллелизм и повторы.
           lftp_settings="
-            set net:max-retries 5;
-            set net:timeout 40;
-            set net:reconnect-interval-base 5;
+            set net:max-retries 8;
+            set net:persist-retries 5;
+            set net:timeout 60;
+            set net:reconnect-interval-base 10;
             set net:reconnect-interval-multiplier 2;
             set ssl:verify-certificate no;
             set sftp:auto-confirm yes;
             set ftp:ssl-allow yes;
             set ftp:ssl-force no;
-            set mirror:parallel-transfer-count 4;
+            set mirror:parallel-transfer-count 2;
             set xfer:clobber yes;
           "
 
@@ -123,14 +124,14 @@ jobs:
           # повторяем попытку целиком, до трёх раз.
           lftp_retry() {
             local attempt=1
-            while [ "$attempt" -le 3 ]; do
+            while [ "$attempt" -le 5 ]; do
               echo "▸ попытка $attempt"
               if lftp -c "${lftp_settings} $1"; then
                 return 0
               fi
-              echo "::warning::Попытка $attempt не удалась — повтор через 20 секунд"
+              echo "::warning::Попытка $attempt не удалась — повтор через 30 секунд"
               attempt=$((attempt + 1))
-              sleep 20
+              sleep 30
             done
             return 1
           }
@@ -138,7 +139,7 @@ jobs:
           upload() {
             local src="$1" dst="$2"
             echo "▸ $src → $dst"
-            lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; mirror -R --delete --parallel=4 --verbose=0 '${src}' '${dst}';"
+            lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; mirror -R --delete --parallel=2 --verbose=0 '${src}' '${dst}';"
           }
 
           if [ "$TARGET" != "mu" ]; then

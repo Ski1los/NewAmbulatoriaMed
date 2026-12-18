@@ -180,7 +180,7 @@ SITE_URL=https://stand.iaglobus.ru npm run export   # dist/ambulatoria-med.zip, 
 
 Пошаговая инструкция для панели хостинга (поддомен, база, тема, запрет индексации,
 проверки) — [`deploy/ХОСТИНГ-ШАГ-ЗА-ШАГОМ.md`](deploy/ХОСТИНГ-ШАГ-ЗА-ШАГОМ.md).
-Рассчитана на работу с компьютера: загрузка файлов через FileZilla, правка
+Рассчитана на работу с компьютера: загрузка файлов через WinSCP (или FileZilla), правка
 `wp-config.php` и `.htaccess` в VS Code / Notepad++, проверки индексации
 через PowerShell и DevTools (F12). Готовые файлы для загрузки — в `dist/`
 (`wp-content.zip`, `wp-config.php`, `htaccess-noindex.txt`, та же инструкция).

@@ -31,6 +31,17 @@ function amb_site_mode_is_stand_host() {
 }
 
 /**
+ * Хост открыт для свободного просмотра (локальная разработка и превью)?
+ *
+ * @return bool
+ */
+function amb_site_mode_is_public_review_host() {
+	$host = isset( $_SERVER['HTTP_HOST'] ) ? strtolower( (string) $_SERVER['HTTP_HOST'] ) : '';
+
+	return (bool) preg_match( '/(^|\.)(localhost|127\.0\.0\.1)|\[::1\]|\.(e2b\.app|local|test)(:\d+)?$/', $host );
+}
+
+/**
  * Значение константы по умолчанию: не перебивает то, что задано в wp-config.php.
  *
  * @param string $name  Имя константы.
@@ -48,10 +59,18 @@ function amb_site_mode_default( $name, $value ) {
 amb_site_mode_default( 'DISALLOW_FILE_EDIT', true );
 
 if ( amb_site_mode_is_stand_host() ) {
-	// Стенд открыт для просмотра (не спрашивает пароль)…
-	amb_site_mode_default( 'AMB_PRIVATE_SITE', false );
-	// …но закрыт от поисковых систем: noindex во всех каналах.
-	amb_site_mode_default( 'AMB_NOINDEX_ONLY', true );
 	// Стенд: без кэша HTML, чтобы правки были видны сразу.
 	amb_site_mode_default( 'WP_ENVIRONMENT_TYPE', 'staging' );
+
+	if ( amb_site_mode_is_public_review_host() ) {
+		// Локальная разработка и превью: сайт открыт для просмотра,
+		// но закрыт от поисковых систем.
+		amb_site_mode_default( 'AMB_PRIVATE_SITE', false );
+		amb_site_mode_default( 'AMB_NOINDEX_ONLY', true );
+	} else {
+		// Боевой стенд (*.iaglobus.ru): сайт под паролем, только для своих.
+		// Вход — /wp-login.php; ИИ ходит с паролем приложения (amb-private-mode.php).
+		amb_site_mode_default( 'AMB_PRIVATE_SITE', true );
+		amb_site_mode_default( 'AMB_NOINDEX_ONLY', false );
+	}
 }

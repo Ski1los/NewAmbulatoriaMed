@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AMB · Приватный режим (стенд)
  * Description: Закрывает сайт от посторонних, пока он не готов к публикации: доступ только авторизованным пользователям, полный noindex, отключены фиды и sitemap. Включается константой AMB_PRIVATE_SITE в wp-config.php; AMB_NOINDEX_ONLY — сайт открыт, но закрыт от поисковиков.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Амбулатория здоровья
  *
  * @package ambulatoria
@@ -16,6 +16,11 @@ defined( 'ABSPATH' ) || exit;
  * @return bool
  */
 function amb_noindex_only() {
+	// Принудительно закрытый сайт: режим «только noindex» не действует.
+	if ( defined( 'AMB_FORCE_PRIVATE' ) && AMB_FORCE_PRIVATE ) {
+		return false;
+	}
+
 	if ( defined( 'AMB_NOINDEX_ONLY' ) && AMB_NOINDEX_ONLY ) {
 		return true;
 	}
@@ -29,12 +34,20 @@ function amb_noindex_only() {
  * @return bool
  */
 function amb_private_mode() {
-	if ( amb_noindex_only() ) {
-		return false;
+	// Сайт под паролем включается файлом mu-plugins/amb-mode-private.php
+	// (или константой AMB_FORCE_PRIVATE) — это главнее wp-config.php,
+	// чтобы режимом можно было управлять выкладкой, не трогая конфиг сервера.
+	if ( defined( 'AMB_FORCE_PRIVATE' ) && AMB_FORCE_PRIVATE ) {
+		return true;
 	}
 
+	// Явная настройка в wp-config.php — главнее умолчаний.
 	if ( defined( 'AMB_PRIVATE_SITE' ) ) {
 		return (bool) AMB_PRIVATE_SITE;
+	}
+
+	if ( amb_noindex_only() ) {
+		return false;
 	}
 	// По умолчанию: включён на стендах (*.iaglobus.ru, *.e2b.app, localhost).
 	$host = isset( $_SERVER['HTTP_HOST'] ) ? strtolower( (string) $_SERVER['HTTP_HOST'] ) : '';
@@ -43,6 +56,69 @@ function amb_private_mode() {
 			return true;
 		}
 	}
+	return false;
+}
+
+/**
+ * Заголовок Authorization из запроса (учитываем варианты от Apache/CGI).
+ *
+ * @return string
+ */
+function amb_private_auth_header() {
+	foreach ( array( 'HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION' ) as $key ) {
+		if ( ! empty( $_SERVER[ $key ] ) ) {
+			return (string) $_SERVER[ $key ];
+		}
+	}
+
+	if ( function_exists( 'getallheaders' ) ) {
+		foreach ( getallheaders() as $name => $value ) {
+			if ( 'authorization' === strtolower( (string) $name ) ) {
+				return (string) $value;
+			}
+		}
+	}
+
+	return '';
+}
+
+/**
+ * Вход по паролю приложения (Application Password) прямо в заголовке запроса.
+ *
+ * Нужен, чтобы ИИ-агент и внешние проверки могли читать страницы закрытого
+ * стенда тем же паролем, которым пользуются для REST. Пароль отзывается
+ * в профиле пользователя, поэтому доступ можно выключить в один клик.
+ *
+ * @return bool
+ */
+function amb_private_app_password_login() {
+	if ( is_user_logged_in() ) {
+		return true;
+	}
+
+	$header = amb_private_auth_header();
+	if ( 0 !== stripos( $header, 'basic ' ) ) {
+		return false;
+	}
+
+	$decoded = base64_decode( substr( $header, 6 ) );
+	if ( ! is_string( $decoded ) || false === strpos( $decoded, ':' ) ) {
+		return false;
+	}
+
+	list( $login, $password ) = explode( ':', $decoded, 2 );
+	$login                    = sanitize_user( $login, true );
+
+	if ( '' === $login || '' === $password || ! function_exists( 'wp_authenticate_application_password' ) ) {
+		return false;
+	}
+
+	$user = wp_authenticate_application_password( null, $login, $password );
+	if ( $user instanceof WP_User ) {
+		wp_set_current_user( $user->ID );
+		return true;
+	}
+
 	return false;
 }
 
@@ -56,7 +132,6 @@ function amb_private_allowed_paths() {
 		'/wp-login.php',
 		'/wp-admin/',
 		'/wp-cron.php',
-		'/wp-json/',
 		'/robots.txt',
 		'/favicon.ico',
 	);
@@ -75,7 +150,12 @@ function amb_private_allowed_paths() {
  * @return void
  */
 function amb_private_gate() {
-	if ( ! amb_private_mode() || is_user_logged_in() ) {
+	if ( ! amb_private_mode() ) {
+		return;
+	}
+
+	// Авторизованный пользователь или запрос с паролем приложения — пускаем.
+	if ( amb_private_app_password_login() ) {
 		return;
 	}
 
@@ -96,12 +176,54 @@ function amb_private_gate() {
 		}
 	}
 
-	// REST API с Application Password обрабатывается ядром (wp-json уже разрешён).
+	// REST без авторизации: отвечаем 401, а не редиректом — клиентам так понятнее,
+	// и данные закрытого стенда наружу не уходят. С паролем приложения запрос
+	// уже пропущен выше (amb_private_app_password_login).
+	if ( 0 === strpos( $path, '/wp-json/' ) ) {
+		status_header( 401 );
+		header( 'Content-Type: application/json; charset=utf-8' );
+		echo wp_json_encode(
+			array(
+				'code'    => 'amb_stand_closed',
+				'message' => 'Стенд закрыт: нужна авторизация.',
+				'data'    => array( 'status' => 401 ),
+			)
+		);
+		exit;
+	}
+
 	$login_url = wp_login_url( home_url( $request ) );
 	wp_safe_redirect( $login_url, 302 );
 	exit;
 }
 add_action( 'template_redirect', 'amb_private_gate', 1 );
+
+/**
+ * REST API закрытого стенда: без авторизации — 401.
+ *
+ * template_redirect на REST-запросы не срабатывает, поэтому закрываем отдельно.
+ * Пароль приложения (Authorization: Basic) и вход в админку по-прежнему работают —
+ * на них держатся правки контента ИИ-агентом.
+ *
+ * @param WP_Error|true|null $result Результат предыдущих проверок.
+ * @return WP_Error|true|null
+ */
+function amb_private_rest_guard( $result ) {
+	if ( ! amb_private_mode() ) {
+		return $result;
+	}
+
+	if ( amb_private_app_password_login() ) {
+		return $result;
+	}
+
+	return new WP_Error(
+		'amb_stand_closed',
+		'Стенд закрыт: нужна авторизация.',
+		array( 'status' => 401 )
+	);
+}
+add_filter( 'rest_authentication_errors', 'amb_private_rest_guard', 99 );
 
 /**
  * Заголовки noindex для стенда.

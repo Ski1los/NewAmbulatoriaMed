@@ -1204,3 +1204,20 @@ body.amb-modal-open {
 	height: 16px;
 	object-fit: contain;
 }
+
+/* Подзаголовки внутри статей: в референсе у h3 нет размера,
+   а тексты с сайта разбиты на смысловые подразделы. */
+.text-block h3 {
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.25;
+	color: #000;
+	margin-top: 28px;
+	margin-bottom: 16px;
+}
+
+@media (max-width: 768px) {
+	.text-block h3 {
+		font-size: 21px;
+	}
+}

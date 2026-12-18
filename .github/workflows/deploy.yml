@@ -11,8 +11,9 @@ name: deploy
 #                   для Jino рекомендуем sftp: FTP_PORT=22
 #   FTP_PORT      — необязательно: 21 (ftp/ftps) или 22 (sftp)
 #
-# Запуск: Actions → deploy → Run workflow. Ядро WordPress, uploads и wp-config.php
-# не затрагиваются — выкладываются только тема и mu-plugins.
+# Запуск: коммит с меткой [deploy] в сообщении (или Actions → deploy → Run workflow,
+# если файл есть в ветке по умолчанию). Ядро WordPress, uploads и wp-config.php
+# не затрагиваются — выкладываются только тема, mu-plugins и wp-content/.htaccess.
 
 on:
   workflow_dispatch:
@@ -26,6 +27,15 @@ on:
           - 'theme+mu'
           - 'theme'
           - 'mu'
+  # Ручной запуск из любой ветки: workflow_dispatch виден в API только
+  # если файл есть в ветке по умолчанию. Поэтому — пуш с меткой в сообщении.
+  push:
+    branches: ['**']
+    paths:
+      - 'wordpress/wp-content/themes/**'
+      - 'wordpress/wp-content/mu-plugins/**'
+      - 'deploy/wp-content.htaccess'
+      - '.github/workflows/deploy.yml'
 
 concurrency:
   group: deploy
@@ -35,6 +45,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Пушем выкладываем только по явной метке [deploy] в сообщении коммита.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]')
     steps:
       - uses: actions/checkout@v4
 
@@ -74,7 +86,7 @@ jobs:
           FTP_PATH: ${{ secrets.FTP_PATH }}
           FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL }}
           FTP_PORT: ${{ secrets.FTP_PORT }}
-          TARGET: ${{ inputs.target }}
+          TARGET: ${{ inputs.target || 'theme+mu' }}
         run: |
           set -euo pipefail
 

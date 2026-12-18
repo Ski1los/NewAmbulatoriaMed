@@ -38,21 +38,14 @@ add_action( 'init', 'amb_ref_register_meta' );
  * @return bool
  */
 function amb_is_ref_page() {
-	if ( is_page_template( 'templates/ref.php' ) ) {
-		return true;
+	// Весь фронтенд теперь собран на каркасе референса
+	// (страницы услуг, лента, записи, архивы, поиск, 404), поэтому стили
+	// референса нужны везде, кроме служебных ответов.
+	if ( is_admin() || wp_doing_ajax() || is_feed() || is_robots() || is_embed() || is_trackback() ) {
+		return false;
 	}
 
-	if ( is_front_page() ) {
-		$front_id = (int) get_option( 'page_on_front' );
-		return $front_id && 'templates/ref.php' === get_page_template_slug( $front_id );
-	}
-
-	// Лента статей, отдельная запись и архивы — тоже в дизайне референса.
-	if ( is_home() || is_singular( 'post' ) || is_category() || is_tag() || is_archive() ) {
-		return true;
-	}
-
-	return false;
+	return true;
 }
 
 /**

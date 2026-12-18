@@ -1,0 +1,85 @@
+name: check
+
+# Быстрая проверка после выкладки: корневой .htaccess и ключевые файлы темы.
+# Пароли в отчёт не попадают. Запуск: коммит с меткой [check].
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  check:
+    if: contains(github.event.head_commit.message, '[check]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Установить lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Проверить файлы
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+        run: |
+          set +e
+          PORT="${FTP_PORT:-22}"
+          R="${FTP_PATH%/}"
+
+          lftp -c "
+            set net:timeout 20;
+            set net:max-retries 2;
+            set sftp:auto-confirm yes;
+            set ssl:verify-certificate no;
+            open -u '${FTP_USER}','${FTP_PASSWORD}' 'sftp://${FTP_HOST}:${PORT}';
+            get '.htaccess' -o /tmp/root.htaccess ;
+            get '${R}/mu-plugins/amb-rewrite-heal.php' -o /tmp/heal.php ;
+            get '${R}/themes/ambulatoria-med/inc/reference.php' -o /tmp/reference.php ;
+            get '${R}/themes/ambulatoria-med/assets/css/amb-ui.css' -o /tmp/amb-ui.css ;
+          " > /tmp/out.txt 2>&1
+
+          {
+            echo "### Проверка после выкладки ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            echo ""
+            echo "| что | результат |"
+            echo "|---|---|"
+            if [ -s /tmp/root.htaccess ]; then
+              echo "| корневой .htaccess | есть, $(wc -c < /tmp/root.htaccess) байт, правил перезаписи: $(grep -c 'RewriteRule . /index.php' /tmp/root.htaccess) |"
+            else
+              echo "| корневой .htaccess | **нет** |"
+            fi
+            if [ -s /tmp/heal.php ]; then
+              echo "| mu-plugin самовосстановления | есть, $(wc -c < /tmp/heal.php) байт |"
+            else
+              echo "| mu-plugin самовосстановления | **нет** |"
+            fi
+            if [ -s /tmp/reference.php ]; then
+              echo "| новая логика стилей (reference.php) | $(grep -c 'Весь фронтенд теперь собран' /tmp/reference.php) |"
+            else
+              echo "| reference.php | не прочитан |"
+            fi
+            if [ -s /tmp/amb-ui.css ]; then
+              echo "| amb-ui.css | $(wc -c < /tmp/amb-ui.css) байт |"
+            else
+              echo "| amb-ui.css | не прочитан |"
+            fi
+            echo ""
+            echo '```'
+            sed -e "s/${FTP_PASSWORD}/***/g" /tmp/out.txt | head -20
+            echo '```'
+          } > /tmp/report.md
+
+          cat /tmp/report.md
+
+      - name: Опубликовать отчёт
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment 1 --repo "${{ github.repository }}" --body-file /tmp/report.md || true

@@ -184,3 +184,14 @@ SITE_URL=https://stand.iaglobus.ru npm run export   # dist/ambulatoria-med.zip, 
 `wp-config.php` и `.htaccess` в VS Code / Notepad++, проверки индексации
 через PowerShell и DevTools (F12). Готовые файлы для загрузки — в `dist/`
 (`wp-content.zip`, `wp-config.php`, `htaccess-noindex.txt`, та же инструкция).
+
+Скачать всё одним архивом:
+
+```bash
+SITE_URL=https://stand.iaglobus.ru npm run export
+npm run package      # → release/ambulatoria-stand-package.zip (5,8 МБ)
+```
+
+Внутри: `wp-content.zip`, `wp-config.php`, `htaccess-noindex.txt`,
+`ПРОЧТИ-МЕНЯ.txt` (три правила, на которых чаще всего спотыкаются)
+и инструкция по переносу.

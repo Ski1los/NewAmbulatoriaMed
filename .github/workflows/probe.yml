@@ -1,8 +1,8 @@
 name: probe
 
-# Разовый диагностический прогон: проверяет снаружи, что отдают адреса стенда.
-# Результат публикуется комментарием в PR, потому что логи Actions из песочницы
-# агента недоступны.
+# Разовый диагностический прогон: смотрит снаружи, что отдают адреса стенда.
+# Отчёт складывается в файл probe-report.md и коммитится обратно в ветку —
+# так его видно из песочницы агента (логи Actions оттуда недоступны).
 #
 # Запуск: коммит с меткой [probe] в сообщении.
 
@@ -11,7 +11,7 @@ on:
     branches: ['**']
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
 
 jobs:
@@ -20,47 +20,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+
       - name: Опросить адреса
         run: |
-          set -uo pipefail
+          set +e
           BASE="https://stand.iaglobus.ru"
+          : > probe-report.md
+          echo "# Проба стенда $(date -u +'%Y-%m-%d %H:%M UTC')" >> probe-report.md
+          echo "" >> probe-report.md
 
-          urls=(
-            "/"
-            "/ceny/"
-            "/vyvod-iz-zapoya/"
-            "/news/"
-            "/kontakty/"
-            "/o-klinike/"
-            "/wp-login.php"
-            "/robots.txt"
-            "/?p=1"
-          )
-
-          out=""
-          for u in "${urls[@]}"; do
-            code=$(curl -sS -m 25 -o /tmp/body -w "%{http_code}" "${BASE}${u}" || echo "err")
-            loc=$(curl -sS -m 25 -o /dev/null -D - "${BASE}${u}" 2>/dev/null | grep -i '^location:' | head -1 | tr -d '\r' || true)
-            size=$(wc -c < /tmp/body 2>/dev/null || echo 0)
-            first=$(head -c 120 /tmp/body 2>/dev/null | tr -d '\n' | tr -d '`' | sed 's/  */ /g')
-            out+="| \`${u}\` | ${code} | ${size} | ${loc:-—} | \`${first}\` |"$'\n'
+          for u in "/" "/ceny/" "/vyvod-iz-zapoya/" "/news/" "/kontakty/" "/o-klinike/" "/wp-login.php" "/robots.txt" "/index.php" "/?p=1"; do
+            echo "## ${u}" >> probe-report.md
+            echo '```' >> probe-report.md
+            curl -sS -m 25 -D - -o /tmp/body "${BASE}${u}" >> probe-report.md 2>&1
+            echo "--- body, first 300 bytes ---" >> probe-report.md
+            head -c 300 /tmp/body >> probe-report.md 2>/dev/null
+            echo "" >> probe-report.md
+            echo "--- body size: $(wc -c < /tmp/body 2>/dev/null) ---" >> probe-report.md
+            echo '```' >> probe-report.md
+            echo "" >> probe-report.md
           done
 
-          {
-            echo "### Проба стенда $(date -u +'%Y-%m-%d %H:%M UTC')"
-            echo ""
-            echo "| адрес | код | байт | location | начало ответа |"
-            echo "|---|---|---|---|---|"
-            echo "${out}"
-          } > /tmp/report.md
+          echo "=== DNS ===" >> probe-report.md
+          echo '```' >> probe-report.md
+          getent hosts stand.iaglobus.ru >> probe-report.md 2>&1
+          echo '```' >> probe-report.md
 
-          cat /tmp/report.md
+          cat probe-report.md
 
-      - name: Опубликовать отчёт в PR
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Закоммитить отчёт
+        if: always()
         run: |
-          set -euo pipefail
-          body=$(cat /tmp/report.md)
-          gh pr comment 1 --repo "${{ github.repository }}" --body "${body}" \
-            || echo "комментарий не удался"
+          set +e
+          git config user.name "probe-bot"
+          git config user.email "probe@users.noreply.github.com"
+          git add probe-report.md
+          git commit -m "Отчёт пробы стенда [skip ci]" || true
+          git push origin HEAD || true

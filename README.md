@@ -195,3 +195,10 @@ npm run package      # → release/ambulatoria-stand-package.zip (5,8 МБ)
 Внутри: `wp-content.zip`, `wp-config.php`, `htaccess-noindex.txt`,
 `ПРОЧТИ-МЕНЯ.txt` (три правила, на которых чаще всего спотыкаются)
 и инструкция по переносу.
+
+Отдать файлы на скачивание в браузере (страница со ссылками, каждый файл
+отдаётся с `Content-Disposition: attachment`):
+
+```bash
+npm run download     # http://localhost:9600/
+```

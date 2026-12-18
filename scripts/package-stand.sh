@@ -24,5 +24,10 @@ mkdir -p "$OUT_DIR"
 rm -f "$OUT"
 ( cd "$DIST" && zip -9 -n .zip "$OUT" "${required[@]}" >/dev/null )
 
+mkdir -p "$OUT_DIR/site"
+cp "$OUT" "$OUT_DIR/site/"
+for f in "${required[@]}"; do cp "$DIST/$f" "$OUT_DIR/site/"; done
+
 echo "▸ release/ambulatoria-stand-package.zip — $(du -h "$OUT" | cut -f1)"
+echo "▸ release/site/ — те же файлы по отдельности"
 unzip -l "$OUT" | sed -n '4,12p'

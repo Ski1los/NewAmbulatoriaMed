@@ -9,6 +9,7 @@
     "dev:reset": "node scripts/dev.mjs --reset",
     "export": "node scripts/export-content.mjs",
     "package": "bash scripts/package-stand.sh",
+    "download": "python3 scripts/serve-downloads.py",
     "check:content": "node scripts/check-content.mjs",
     "setup:agent": "python3 -m venv .venv && .venv/bin/pip install -r agent/requirements.txt",
     "agent:ping": "PYTHONPATH=agent .venv/bin/python -m ambagent ping --config agent/config.yml",

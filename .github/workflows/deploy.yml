@@ -38,6 +38,9 @@ on:
       - 'deploy/root.htaccess'
       - '.github/workflows/deploy.yml'
 
+permissions:
+  contents: read
+
 concurrency:
   group: deploy
   cancel-in-progress: false

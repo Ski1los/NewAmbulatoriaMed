@@ -5,6 +5,9 @@ on:
     branches: ["**"]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   content:
     name: Контент и агент
@@ -68,3 +71,24 @@ jobs:
         run: |
           find wordpress/wp-content/themes wordpress/wp-content/mu-plugins -name '*.php' -print0 \
             | xargs -0 -n1 -P4 php -l
+
+  secrets:
+    name: Нет паролей в репозитории
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Поиск паролей и ключей в файлах
+        run: |
+          set -e
+          # Ищем только то, что действительно похоже на пароль: присваивание
+          # строкового литерала переменной с «password/secret/token» в имени.
+          if grep -rInE "(password|passwd|secret|token)[A-Za-z_]*['\"]?\s*[:=]\s*['\"][^'\"]{6,}['\"]" \
+              --include='*.php' --include='*.js' --include='*.mjs' --include='*.yml' --include='*.json' \
+              --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=release \
+              --exclude=package-lock.json --exclude=config.example.yml . \
+             | grep -viE "\$\{|getenv|ZAMENITE|ЗАМЕНИТЕ|placeholder|xxxx|\$request|\$_(POST|GET|REQUEST)|password_?field|type=.password|password\s*=>\s*''|'password'\s*=>" ; then
+            echo "::error::Похоже, в репозиторий попал пароль. Уберите его и смените на сервере."
+            exit 1
+          fi
+          echo "Паролей и ключей не найдено."

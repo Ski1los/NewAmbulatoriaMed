@@ -45,7 +45,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     # Пушем выкладываем только по явной метке [deploy] в сообщении коммита.
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]')
     steps:
@@ -116,7 +116,7 @@ jobs:
             set sftp:auto-confirm yes;
             set ftp:ssl-allow yes;
             set ftp:ssl-force no;
-            set mirror:parallel-transfer-count 2;
+            set mirror:parallel-transfer-count 4;
             set xfer:clobber yes;
           "
 
@@ -139,7 +139,7 @@ jobs:
           upload() {
             local src="$1" dst="$2"
             echo "▸ $src → $dst"
-            lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; mirror -R --delete --parallel=2 --verbose=0 '${src}' '${dst}';"
+            lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; mirror -R --delete --ignore-time --parallel=4 --verbose=0 '${src}' '${dst}';"
           }
 
           if [ "$TARGET" != "mu" ]; then

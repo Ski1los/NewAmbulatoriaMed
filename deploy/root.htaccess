@@ -33,6 +33,11 @@ ServerSignature Off
 	Require all denied
 </FilesMatch>
 
+# Архивы и дампы в корне сайта (бэкапы, выгрузки базы) наружу не отдаём.
+<FilesMatch "\.(sql|sqlite|db|zip|tar|gz|tgz|bz2|rar|7z|bak|old|orig|log|swp|swo)$">
+	Require all denied
+</FilesMatch>
+
 # --- Перезапись: защита + WordPress ----------------------------------------
 <IfModule mod_rewrite.c>
 	RewriteEngine On

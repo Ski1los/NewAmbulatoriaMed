@@ -1,0 +1,94 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  content:
+    name: Контент и агент
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Проверка контента
+        run: npm run check:content
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Зависимости агента
+        run: pip install -r agent/requirements.txt
+
+      - name: Тесты агента
+        run: python -m unittest discover -s agent/tests -t agent -v
+
+      - name: Экспорт контента
+        env:
+          SITE_URL: https://stand.iaglobus.ru
+        run: npm run export
+
+      - name: Проверка XML
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns = {"wp": "http://wordpress.org/export/1.2/"}
+          root = ET.parse("dist/content.xml").getroot()
+          items = root.findall("./channel/item")
+          types = {}
+          for item in items:
+              kind = item.find("wp:post_type", ns).text
+              types[kind] = types.get(kind, 0) + 1
+          print("Элементов:", len(items), types)
+          assert types.get("page", 0) >= 14, "страницы не попали в экспорт"
+          assert types.get("post", 0) >= 1, "нет ни одной статьи"
+          PY
+
+  php:
+    name: Синтаксис PHP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+
+      - name: php -l по теме и mu-plugins
+        run: |
+          find wordpress/wp-content/themes wordpress/wp-content/mu-plugins -name '*.php' -print0 \
+            | xargs -0 -n1 -P4 php -l
+
+  secrets:
+    name: Нет паролей в репозитории
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Поиск паролей и ключей в файлах
+        run: |
+          set -e
+          # Ищем только то, что действительно похоже на пароль: присваивание
+          # строкового литерала переменной с «password/secret/token» в имени.
+          if grep -rInE "(password|passwd|secret|token)[A-Za-z_]*['\"]?\s*[:=]\s*['\"][^'\"]{6,}['\"]" \
+              --include='*.php' --include='*.js' --include='*.mjs' --include='*.yml' --include='*.json' \
+              --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=release \
+              --exclude=package-lock.json --exclude=config.example.yml . \
+             | grep -viE "\$\{|getenv|ZAMENITE|ЗАМЕНИТЕ|placeholder|xxxx|\$request|\$_(POST|GET|REQUEST)|password_?field|type=.password|password\s*=>\s*''|'password'\s*=>" ; then
+            echo "::error::Похоже, в репозиторий попал пароль. Уберите его и смените на сервере."
+            exit 1
+          fi
+          echo "Паролей и ключей не найдено."

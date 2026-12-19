@@ -1,0 +1,18 @@
+# --- wp-content/uploads/.htaccess ---
+# В загрузках лежат только картинки и документы. Исполняемые файлы здесь
+# не нужны: если злоумышленник загрузит «картинку» с PHP внутри, сервер
+# её не выполнит, а отдаст как файл (или откажет).
+#
+# Файл выкладывается автоматически (deploy.yml) в wp-content/uploads/.
+
+<FilesMatch "\.(php|php3|php4|php5|php7|php8|phtml|phar|pl|py|cgi|sh|htaccess)$">
+	Require all denied
+</FilesMatch>
+
+# Никакой индексации содержимого каталогов
+Options -Indexes
+
+# И запрет индексации поисковиками (как и для всего wp-content)
+<IfModule mod_headers.c>
+	Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+</IfModule>

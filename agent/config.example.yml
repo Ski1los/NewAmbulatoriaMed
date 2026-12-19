@@ -1,0 +1,54 @@
+# Конфигурация ИИ-агента сайта «Амбулатория здоровья»
+# Скопируйте в agent/config.yml (он в .gitignore) или задайте переменные окружения.
+#
+# Переменные окружения имеют приоритет:
+#   AMB_SITE_URL, AMB_SITE_USER, AMB_SITE_APP_PASSWORD,
+#   AMB_AI_ENABLED, AMB_AI_KEY, AMB_TELEGRAM_TOKEN, AMB_TELEGRAM_CHAT
+
+site:
+  url: "https://stand.iaglobus.ru"       # адрес стенда (или https://ambulatoriamed.ru)
+  user: "ambagent"                        # отдельный пользователь WordPress, роль «Редактор»
+  app_password: "xxxx xxxx xxxx xxxx xxxx xxxx"  # Пользователи → Профиль → Application Passwords
+  timeout: 30
+  verify_ssl: true
+  # Необязательно: заголовок Host, если проверяете стенд через локальный порт,
+  # например {"Host": "stand.iaglobus.ru"}
+  headers: {}
+
+news:
+  category: "Новости"
+  status: "draft"                         # по умолчанию создаём черновик
+  tags: []                                # например ["алкоголь", "профилактика"]
+  upload_images: true                     # вытаскивать картинки из docx и грузить в медиатеку
+  attach_first_image: true                # первая картинка = изображение записи
+
+ai:
+  enabled: false                          # ⚠️ по умолчанию LLM выключен — 0 токенов
+  base_url: "https://api.openai.com/v1"   # можно указать любой OpenAI-совместимый прокси
+  api_key: ""
+  model: "gpt-4o-mini"
+  max_tokens: 350                         # жёсткий лимит на один материал
+  temperature: 0.2
+
+health:
+  urls:
+    - "/"
+    - "/vyvod-iz-zapoya/"
+    - "/kodirovanie-ot-alkogolya/"
+    - "/ceny/"
+    - "/kontakty/"
+    - "/news/"
+  ttfb_budget_ms: 1500
+  page_budget_kb: 900
+  crawl_limit: 40                         # сколько внутренних ссылок проверять
+  check_links: true
+  check_assets: true
+  expect_noindex: true                    # на стенде ждём noindex, на проде поставьте false
+  telegram_token: ""
+  telegram_chat: ""
+  smtp_host: ""
+  smtp_port: 465
+  smtp_user: ""
+  smtp_password: ""
+  email_to: ""
+  reports_dir: "agent/reports"

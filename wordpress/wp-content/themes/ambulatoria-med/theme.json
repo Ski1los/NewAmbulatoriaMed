@@ -1,0 +1,79 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": true,
+		"layout": {
+			"contentSize": "820px",
+			"wideSize": "1180px"
+		},
+		"color": {
+			"defaultPalette": false,
+			"defaultGradients": false,
+			"palette": [
+				{ "slug": "ink", "color": "#0b1b2b", "name": "Чернила" },
+				{ "slug": "body", "color": "#3e566e", "name": "Текст" },
+				{ "slug": "brand", "color": "#0a6a63", "name": "Фирменный зелёный" },
+				{ "slug": "brand-dark", "color": "#064a45", "name": "Тёмно-зелёный" },
+				{ "slug": "brand-soft", "color": "#eff9f7", "name": "Светло-зелёный" },
+				{ "slug": "accent", "color": "#ef9d3a", "name": "Акцент (CTA)" },
+				{ "slug": "soft", "color": "#f4f8fb", "name": "Мягкий фон" },
+				{ "slug": "line", "color": "#e4ecf3", "name": "Линии" },
+				{ "slug": "white", "color": "#ffffff", "name": "Белый" }
+			]
+		},
+		"typography": {
+			"fluid": true,
+			"fontFamilies": [
+				{
+					"slug": "sans",
+					"name": "Системный шрифт",
+					"fontFamily": "Inter, Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif"
+				}
+			],
+			"fontSizes": [
+				{ "slug": "small", "size": "0.875rem", "name": "Мелкий" },
+				{ "slug": "medium", "size": "1rem", "name": "Обычный" },
+				{ "slug": "large", "size": "1.25rem", "name": "Крупный" },
+				{ "slug": "x-large", "size": "1.75rem", "name": "Заголовок секции" },
+				{ "slug": "xx-large", "size": "2.5rem", "name": "Заголовок страницы" }
+			]
+		},
+		"spacing": {
+			"units": [ "px", "em", "rem", "vh", "vw", "%" ],
+			"spacingSizes": [
+				{ "slug": "20", "size": "16px", "name": "S" },
+				{ "slug": "30", "size": "24px", "name": "M" },
+				{ "slug": "40", "size": "48px", "name": "L" },
+				{ "slug": "50", "size": "80px", "name": "XL" }
+			]
+		},
+		"custom": {
+			"radius": { "s": "12px", "m": "18px", "l": "26px" }
+		}
+	},
+	"styles": {
+		"color": {
+			"background": "#ffffff",
+			"text": "#3e566e"
+		},
+		"typography": {
+			"fontFamily": "var:preset|font-family|sans",
+			"lineHeight": "1.68"
+		},
+		"elements": {
+			"heading": {
+				"color": { "text": "#0b1b2b" },
+				"typography": { "fontWeight": "700", "lineHeight": "1.18" }
+			},
+			"link": {
+				"color": { "text": "#0a6a63" }
+			},
+			"button": {
+				"border": { "radius": "100px" },
+				"color": { "background": "#0a6a63", "text": "#ffffff" },
+				"typography": { "fontWeight": "600" }
+			}
+		}
+	}
+}

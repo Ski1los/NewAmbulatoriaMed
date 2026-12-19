@@ -1,0 +1,58 @@
+name: package
+
+# Собирает архив для загрузки на хостинг и прикладывает его к запуску.
+# Скачать: вкладка Actions → этот запуск → раздел Artifacts →
+#          ambulatoria-stand-package
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "wordpress/wp-content/themes/**"
+      - "wordpress/wp-content/mu-plugins/**"
+      - "deploy/**"
+      - "scripts/export-content.mjs"
+      - "scripts/package-stand.sh"
+      - ".github/workflows/package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Пакет для хостинга
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Сборка пакета
+        env:
+          SITE_URL: https://stand.iaglobus.ru
+        run: |
+          npm run export
+          npm run package
+
+      - name: Проверка архива
+        run: |
+          unzip -t release/ambulatoria-stand-package.zip
+          unzip -l release/ambulatoria-stand-package.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ambulatoria-stand-package
+          path: |
+            release/ambulatoria-stand-package.zip
+            release/site/wp-config.php
+            release/site/htaccess-noindex.txt
+            release/site/ПРОЧТИ-МЕНЯ.txt
+            release/site/ХОСТИНГ-ШАГ-ЗА-ШАГОМ.md
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "steps": [
+    {
+      "step": "defineWpConfigConsts",
+      "consts": {
+        "WP_DEBUG": true,
+        "WP_DEBUG_LOG": true,
+        "WP_DEBUG_DISPLAY": false,
+        "AMB_PRIVATE_SITE": false,
+        "AMB_NOINDEX_ONLY": true,
+        "DISALLOW_FILE_EDIT": true,
+        "WP_ENVIRONMENT_TYPE": "local",
+        "AMB_DYNAMIC_HOST": true
+      }
+    },
+    {
+      "step": "activateTheme",
+      "themeFolderName": "ambulatoria-med"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; require_once get_theme_file_path('tools/ensure-admin.php');"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; require_once get_theme_file_path('tools/seed-run.php');"
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "blogname": "Амбулатория здоровья",
+        "blogdescription": "Наркологическая клиника в Омске",
+        "timezone_string": "Asia/Omsk",
+        "permalink_structure": "/%postname%/",
+        "users_can_register": 0,
+        "default_comment_status": "closed",
+        "default_ping_status": "closed"
+      }
+    }
+  ]
+}

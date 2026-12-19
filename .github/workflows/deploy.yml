@@ -1,0 +1,190 @@
+name: deploy
+
+# Выкладка темы и mu-plugins на хостинг по FTP/FTPS/SFTP.
+#
+# Секреты репозитория (Settings → Secrets and variables → Actions):
+#   FTP_HOST      — хост, например ftp.iaglobus.ru или iaglobus.ru
+#   FTP_USER      — логин FTP/SSH
+#   FTP_PASSWORD  — пароль
+#   FTP_PATH      — путь до wp-content на сервере, например /domains/stand.iaglobus.ru/wp-content
+#   FTP_PROTOCOL  — необязательно: ftp (по умолчанию), ftps или sftp
+#                   для Jino рекомендуем sftp: FTP_PORT=22
+#   FTP_PORT      — необязательно: 21 (ftp/ftps) или 22 (sftp)
+#
+# Запуск: коммит с меткой [deploy] в сообщении (или Actions → deploy → Run workflow,
+# если файл есть в ветке по умолчанию). Ядро WordPress, uploads и wp-config.php
+# не затрагиваются — выкладываются только тема, mu-plugins и wp-content/.htaccess.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Что выкладывать'
+        required: true
+        default: 'theme+mu'
+        type: choice
+        options:
+          - 'theme+mu'
+          - 'theme'
+          - 'mu'
+  # Ручной запуск из любой ветки: workflow_dispatch виден в API только
+  # если файл есть в ветке по умолчанию. Поэтому — пуш с меткой в сообщении.
+  push:
+    branches: ['**']
+    paths:
+      - 'wordpress/wp-content/themes/**'
+      - 'wordpress/wp-content/mu-plugins/**'
+      - 'deploy/wp-content.htaccess'
+      - 'deploy/root.htaccess'
+      - '.github/workflows/deploy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Пушем выкладываем только по явной метке [deploy] в сообщении коммита.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]')
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Собрать пакет
+        run: npm run export
+
+      - name: Распаковать
+        run: |
+          mkdir -p build
+          unzip -q dist/ambulatoria-med.zip -d build/theme
+          unzip -q dist/mu-plugins.zip -d build/mu
+          ls -la build/theme build/mu | head -20
+
+      - name: Проверить секреты
+        run: |
+          for name in FTP_HOST FTP_USER FTP_PASSWORD FTP_PATH; do
+            if [ -z "${!name}" ]; then echo "::error::Не задан секрет $name"; exit 1; fi
+          done
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+
+      - name: Установить lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Выложить тему и mu-plugins
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+          FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          TARGET: ${{ inputs.target || 'theme+mu' }}
+        run: |
+          set -euo pipefail
+
+          protocol="${FTP_PROTOCOL:-ftp}"
+          if [ -z "${FTP_PORT:-}" ]; then
+            if [ "$protocol" = "sftp" ]; then FTP_PORT=22; else FTP_PORT=21; fi
+          fi
+
+          case "$protocol" in
+            sftp) url="sftp://${FTP_HOST}:${FTP_PORT}" ;;
+            ftps) url="ftps://${FTP_HOST}:${FTP_PORT}" ;;
+            *)    url="ftp://${FTP_HOST}:${FTP_PORT}" ;;
+          esac
+
+          remote_theme="${FTP_PATH%/}/themes/ambulatoria-med"
+          remote_mu="${FTP_PATH%/}/mu-plugins"
+
+          # Общие настройки соединения: щадящий параллелизм и повторы.
+          lftp_settings="
+            set net:max-retries 8;
+            set net:persist-retries 5;
+            set net:timeout 60;
+            set net:reconnect-interval-base 10;
+            set net:reconnect-interval-multiplier 2;
+            set ssl:verify-certificate no;
+            set sftp:auto-confirm yes;
+            set ftp:ssl-allow yes;
+            set ftp:ssl-force no;
+            set mirror:parallel-transfer-count 4;
+            set xfer:clobber yes;
+          "
+
+          # lftp иногда отваливается на середине (хостинг рвёт SSH) —
+          # повторяем попытку целиком, до трёх раз.
+          lftp_retry() {
+            local attempt=1
+            while [ "$attempt" -le 5 ]; do
+              echo "▸ попытка $attempt"
+              if lftp -c "${lftp_settings} $1"; then
+                return 0
+              fi
+              echo "::warning::Попытка $attempt не удалась — повтор через 30 секунд"
+              attempt=$((attempt + 1))
+              sleep 30
+            done
+            return 1
+          }
+
+          upload() {
+            local src="$1" dst="$2"
+            echo "▸ $src → $dst"
+            lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; mirror -R --delete --ignore-time --parallel=4 --verbose=0 '${src}' '${dst}';"
+          }
+
+          if [ "$TARGET" != "mu" ]; then
+            upload "build/theme/ambulatoria-med" "$remote_theme"
+          fi
+          if [ "$TARGET" != "theme" ]; then
+            upload "build/mu" "$remote_mu"
+          fi
+
+          # Корневой .htaccess: без него «красивые» адреса (/ceny/, /news/ …) не доходят до
+          # WordPress и хостинг отдаёт свою статическую страницу «404. Файл не найден».
+          site_root=$(dirname "${FTP_PATH%/}")
+          root_htaccess="${site_root%/}/.htaccess"
+          echo "▸ deploy/root.htaccess → ${root_htaccess}"
+
+          if lftp -c "${lftp_settings} open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; get '${root_htaccess}' -o /tmp/root.htaccess.prev;" 2>/dev/null; then
+            echo "  старый файл сохраняем рядом как .htaccess.prev"
+            lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; put '/tmp/root.htaccess.prev' -o '${site_root%/}/.htaccess.prev';" || true
+          else
+            echo "  файла не было — создаём новый"
+          fi
+
+          lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; put 'deploy/root.htaccess' -o '${root_htaccess}';"
+
+          # Проверяем, что правила действительно легли.
+          if lftp -c "${lftp_settings} open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; get '${root_htaccess}' -o /tmp/root.check;" 2>/dev/null \
+             && grep -q 'RewriteRule . /index.php' /tmp/root.check; then
+            echo "✅ правила перезаписи на месте"
+          else
+            echo "::warning::не удалось подтвердить корневой .htaccess — проверьте сайт вручную"
+          fi
+
+          # Запрет индексации статики (картинки, CSS, PDF): заголовок из wp-content/.htaccess
+          echo "▸ deploy/wp-content.htaccess → ${FTP_PATH%/}/.htaccess"
+          lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; put 'deploy/wp-content.htaccess' -o '${FTP_PATH%/}/.htaccess';"
+
+          # Запрет исполнения PHP в загрузках: wp-content/uploads/.htaccess
+          echo "▸ deploy/uploads.htaccess → ${FTP_PATH%/}/uploads/.htaccess"
+          lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; put 'deploy/uploads.htaccess' -o '${FTP_PATH%/}/uploads/.htaccess';" || echo "::warning::не удалось положить uploads/.htaccess — проверьте права на каталог загрузок"
+
+          echo "✅ Выложено. Проверьте сайт и, если нужно, откройте"
+          echo "   Инструменты → «Амбулатория: контент» → «Заполнить сайт»."
+
+      - name: Итог
+        run: echo "Деплой завершён $(date -u +'%Y-%m-%d %H:%M UTC')"

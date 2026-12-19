@@ -1,0 +1,1329 @@
+/**
+ * Амбулатория здоровья — шапка, меню, подвал.
+ *
+ * Отдельный слой поверх ref.css: не переопределяет вёрстку страниц,
+ * только общие элементы (шапка, навигация, подвал, кнопки).
+ * Палитра взята из референса, чтобы вид не выбивался.
+ */
+
+:root {
+	--amb-teal: #166d6d;
+	--amb-teal-deep: #125b5b;
+	--amb-teal-hover: #026060;
+	--amb-ink: #193e3b;
+	--amb-muted: #637974;
+	--amb-red: #c80018;
+	--amb-red-hover: #a80014;
+	--amb-soft: #e7f0f0;
+	--amb-surface: #f8f8f8;
+	--amb-line: #e3ebeb;
+	--amb-radius: 12px;
+	--amb-shadow: 0 8px 30px rgba(25, 62, 59, .10);
+	--amb-header-h: 84px;
+}
+
+/* ---------------------------------------------------------------------
+ * Общее: кнопки и доступность
+ * ------------------------------------------------------------------ */
+
+/*
+ * ref.css ставит body{overflow-x:hidden}. Это делает body скролл-контейнером
+ * и ломает sticky-шапку. clip обрезает так же, но контейнер не создаёт.
+ */
+body {
+	overflow-x: clip;
+}
+
+@supports not (overflow: clip) {
+	body {
+		overflow-x: hidden;
+	}
+}
+
+.amb-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 13px 24px;
+	border: 0;
+	border-radius: 27px;
+	font: inherit;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.2;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.amb-btn--primary {
+	color: #fff;
+	background: var(--amb-red);
+	box-shadow: 0 6px 18px rgba(200, 0, 24, .22);
+}
+
+.amb-btn--primary:hover,
+.amb-btn--primary:focus-visible {
+	color: #fff;
+	background: var(--amb-red-hover);
+	box-shadow: 0 8px 22px rgba(200, 0, 24, .30);
+}
+
+.amb-btn--primary:active {
+	transform: translateY(1px);
+}
+
+.amb-skip {
+	position: absolute;
+	left: -9999px;
+	top: 0;
+	z-index: 1000;
+	padding: 10px 16px;
+	background: #fff;
+	color: var(--amb-ink);
+	border-radius: 0 0 8px 0;
+	font-weight: 600;
+}
+
+.amb-skip:focus {
+	left: 0;
+}
+
+.amb-header a:focus-visible,
+.amb-header button:focus-visible,
+.amb-footer a:focus-visible {
+	outline: 2px solid var(--amb-teal);
+	outline-offset: 3px;
+	border-radius: 6px;
+}
+
+/* ---------------------------------------------------------------------
+ * Шапка
+ * ------------------------------------------------------------------ */
+
+.amb-header {
+	position: sticky;
+	top: 0;
+	z-index: 900;
+	background: #fff;
+	border-bottom: 1px solid var(--amb-line);
+}
+
+.amb-header.is-stuck {
+	box-shadow: 0 6px 24px rgba(25, 62, 59, .09);
+}
+
+.amb-header__top-row {
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	min-height: var(--amb-header-h);
+	padding-top: 10px;
+	padding-bottom: 10px;
+}
+
+.amb-header__logo {
+	flex: 0 0 auto;
+	display: block;
+	line-height: 0;
+}
+
+.amb-header__logo img {
+	height: 58px;
+	width: auto;
+	max-width: 100%;
+}
+
+.amb-header__info {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-size: 14px;
+	line-height: 1.35;
+	color: var(--amb-muted);
+	min-width: 0;
+}
+
+.amb-header__info-item {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: 8px;
+	color: inherit;
+	text-decoration: none;
+}
+
+.amb-header__info-item svg {
+	flex: 0 0 auto;
+	margin-top: 1px;
+	color: var(--amb-teal);
+}
+
+a.amb-header__info-item:hover {
+	color: var(--amb-teal);
+}
+
+.amb-header__contacts {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	gap: 20px;
+}
+
+.amb-header__phones {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	text-align: right;
+}
+
+.amb-header__phone {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	justify-content: flex-end;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.25;
+	color: var(--amb-ink);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.amb-header__phone svg {
+	color: var(--amb-teal);
+}
+
+.amb-header__phone:hover {
+	color: var(--amb-teal);
+}
+
+.amb-header__phone--accent {
+	font-size: 18px;
+	color: var(--amb-ink);
+}
+
+.amb-header__cta {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
+.amb-header__mobile {
+	display: none;
+	margin-left: auto;
+	align-items: center;
+	gap: 10px;
+}
+
+.amb-header__icon-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 10px;
+	background: var(--amb-soft);
+	color: var(--amb-teal);
+	text-decoration: none;
+}
+
+.amb-header__icon-btn:hover {
+	background: #d9e8e8;
+	color: var(--amb-teal-deep);
+}
+
+.amb-burger {
+	display: inline-flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 5px;
+	width: 46px;
+	height: 46px;
+	padding: 0 11px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--amb-teal);
+	cursor: pointer;
+}
+
+.amb-burger span {
+	display: block;
+	height: 2px;
+	border-radius: 2px;
+	background: #fff;
+	transition: transform .18s ease, opacity .18s ease;
+}
+
+.amb-burger[aria-expanded="true"] span:nth-child(1) {
+	transform: translateY(7px) rotate(45deg);
+}
+
+.amb-burger[aria-expanded="true"] span:nth-child(2) {
+	opacity: 0;
+}
+
+.amb-burger[aria-expanded="true"] span:nth-child(3) {
+	transform: translateY(-7px) rotate(-45deg);
+}
+
+/* ---------------------------------------------------------------------
+ * Навигация (десктоп)
+ * ------------------------------------------------------------------ */
+
+.amb-nav {
+	background: #fff;
+	border-top: 1px solid var(--amb-line);
+}
+
+.amb-nav__head {
+	display: none;
+}
+
+.amb-nav__inner {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+}
+
+.amb-nav__list {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	flex-wrap: wrap;
+}
+
+.amb-nav__item {
+	position: relative;
+}
+
+.amb-nav__link {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 13px 14px;
+	border: 0;
+	background: none;
+	font: inherit;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--amb-ink);
+	text-decoration: none;
+	cursor: pointer;
+	white-space: nowrap;
+	border-radius: 0;
+	transition: color .14s ease, background-color .14s ease;
+}
+
+.amb-nav__link:hover,
+.amb-nav__link:focus-visible {
+	color: var(--amb-teal);
+	background: var(--amb-surface);
+}
+
+.amb-nav__item.is-current > .amb-nav__link {
+	color: var(--amb-teal);
+	box-shadow: inset 0 -3px 0 var(--amb-teal);
+}
+
+.amb-nav__chevron {
+	transition: transform .18s ease;
+	color: currentColor;
+	opacity: .7;
+}
+
+.amb-nav__toggle[aria-expanded="true"] .amb-nav__chevron {
+	transform: rotate(180deg);
+}
+
+.amb-nav__sub {
+	position: absolute;
+	left: 0;
+	top: 100%;
+	z-index: 30;
+	min-width: 320px;
+	margin: 0;
+	padding: 8px;
+	list-style: none;
+	background: #fff;
+	border: 1px solid var(--amb-line);
+	border-radius: var(--amb-radius);
+	box-shadow: var(--amb-shadow);
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(6px);
+	transition: opacity .16s ease, transform .16s ease, visibility .16s;
+}
+
+.amb-nav__item--has-sub:hover > .amb-nav__sub,
+.amb-nav__item--has-sub:focus-within > .amb-nav__sub,
+.amb-nav__toggle[aria-expanded="true"] + .amb-nav__sub {
+	opacity: 1;
+	visibility: visible;
+	transform: translateY(0);
+}
+
+.amb-nav__sub a {
+	display: block;
+	padding: 11px 14px;
+	border-radius: 8px;
+	font-size: 15px;
+	color: var(--amb-ink);
+	text-decoration: none;
+}
+
+.amb-nav__sub a:hover,
+.amb-nav__sub a:focus-visible,
+.amb-nav__sub a.is-current {
+	background: var(--amb-soft);
+	color: var(--amb-teal-deep);
+}
+
+.amb-nav__call {
+	margin-left: auto;
+	padding: 11px 20px;
+	font-size: 15px;
+}
+
+.amb-nav__foot {
+	display: none;
+}
+
+.amb-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 940;
+	background: rgba(12, 34, 32, .45);
+	backdrop-filter: blur(2px);
+	border: 0;
+}
+
+/* ---------------------------------------------------------------------
+ * Мобильная версия
+ * ------------------------------------------------------------------ */
+
+@media (max-width: 1180px) {
+	.amb-header__info {
+		display: none;
+	}
+}
+
+@media (max-width: 1024px) {
+	:root {
+		--amb-header-h: 68px;
+	}
+
+	.amb-header__top-row {
+		gap: 12px;
+		padding-top: 12px;
+		padding-bottom: 12px;
+	}
+
+	.amb-header__logo img {
+		height: 44px;
+	}
+
+	.amb-header__contacts {
+		display: none;
+	}
+
+	.amb-header__mobile {
+		display: flex;
+	}
+
+	.amb-nav {
+		position: fixed;
+		inset: 0 auto 0 0;
+		width: min(88vw, 380px);
+		max-width: 380px;
+		height: 100vh;
+		height: 100dvh;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		z-index: 950;
+		border-top: 0;
+		box-shadow: 12px 0 40px rgba(12, 34, 32, .28);
+		transform: translateX(-102%);
+		transition: transform .22s ease;
+		display: flex;
+		flex-direction: column;
+	}
+
+	body.amb-nav-open .amb-nav {
+		transform: translateX(0);
+	}
+
+	body.amb-nav-open {
+		overflow: hidden;
+	}
+
+	.amb-nav__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 16px 20px;
+		border-bottom: 1px solid var(--amb-line);
+	}
+
+	.amb-nav__title {
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: .08em;
+		text-transform: uppercase;
+		color: var(--amb-muted);
+	}
+
+	.amb-nav__close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		border: 0;
+		border-radius: 10px;
+		background: var(--amb-surface);
+		color: var(--amb-ink);
+		cursor: pointer;
+	}
+
+	.amb-nav__inner {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0;
+		padding: 8px 0 28px;
+		max-width: none;
+	}
+
+	.amb-nav__list {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0;
+		width: 100%;
+	}
+
+	.amb-nav__item {
+		border-bottom: 1px solid var(--amb-line);
+	}
+
+	.amb-nav__link {
+		width: 100%;
+		justify-content: space-between;
+		padding: 16px 20px;
+		font-size: 17px;
+		white-space: normal;
+	}
+
+	.amb-nav__link:hover {
+		background: var(--amb-surface);
+	}
+
+	.amb-nav__item.is-current > .amb-nav__link {
+		box-shadow: inset 3px 0 0 var(--amb-teal);
+		background: var(--amb-soft);
+	}
+
+	.amb-nav__sub {
+		position: static;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		background: var(--amb-surface);
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		max-height: 0;
+		overflow: hidden;
+		transition: max-height .22s ease;
+	}
+
+	.amb-nav__toggle[aria-expanded="true"] + .amb-nav__sub {
+		max-height: 480px;
+	}
+
+	.amb-nav__item--has-sub:hover > .amb-nav__sub {
+		max-height: 0;
+	}
+
+	.amb-nav__item--has-sub:hover > .amb-nav__toggle[aria-expanded="true"] + .amb-nav__sub {
+		max-height: 480px;
+	}
+
+	.amb-nav__sub a {
+		padding: 14px 20px 14px 32px;
+		font-size: 16px;
+		border-radius: 0;
+	}
+
+	.amb-nav__call {
+		margin: 18px 20px 0;
+		padding: 15px 20px;
+		font-size: 16px;
+	}
+
+	.amb-nav__foot {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin: auto 20px 0;
+		padding-top: 22px;
+		border-top: 1px solid var(--amb-line);
+	}
+
+	.amb-nav__foot-phone {
+		font-size: 17px;
+		font-weight: 700;
+		color: var(--amb-ink);
+		text-decoration: none;
+	}
+
+	.amb-nav__foot-note {
+		margin: 4px 0 0;
+		font-size: 13px;
+		color: var(--amb-muted);
+	}
+}
+
+@media (max-width: 480px) {
+	.amb-header__logo img {
+		height: 38px;
+	}
+
+	.amb-burger {
+		width: 44px;
+		height: 44px;
+	}
+}
+
+/* ---------------------------------------------------------------------
+ * Подвал
+ * ------------------------------------------------------------------ */
+
+.amb-footer {
+	margin-top: 60px;
+	padding: 52px 0 28px;
+	background: var(--amb-ink);
+	color: #d8e6e4;
+	font-size: 15px;
+	line-height: 1.55;
+}
+
+.amb-footer__grid {
+	display: grid;
+	grid-template-columns: 1.6fr 1fr 1fr 1.1fr;
+	gap: 40px;
+	padding-bottom: 36px;
+	border-bottom: 1px solid rgba(255, 255, 255, .14);
+}
+
+.amb-footer__logo {
+	display: inline-block;
+	margin-bottom: 16px;
+	line-height: 0;
+}
+
+.amb-footer__logo img {
+	height: 50px;
+	width: auto;
+	max-width: 100%;
+	/* Логотип цветной на белом фоне — подложка, чтобы не терялся. */
+	background: #fff;
+	padding: 6px 10px;
+	border-radius: 10px;
+}
+
+.amb-footer__about {
+	margin: 0 0 20px;
+	max-width: 34ch;
+	color: #b9cfcc;
+	font-size: 14px;
+}
+
+.amb-footer__cta {
+	padding: 12px 20px;
+	font-size: 15px;
+}
+
+.amb-footer__title {
+	margin: 0 0 14px;
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: .07em;
+	text-transform: uppercase;
+	color: #7fa8a3;
+}
+
+.amb-footer__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.amb-footer__list li + li {
+	margin-top: 9px;
+}
+
+.amb-footer__list a,
+.amb-footer__link {
+	color: #d8e6e4;
+	text-decoration: none;
+}
+
+.amb-footer__list a:hover,
+.amb-footer__link:hover {
+	color: #fff;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.amb-footer__col--contacts {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.amb-footer__phone {
+	font-size: 19px;
+	font-weight: 700;
+	color: #fff;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.amb-footer__phone:hover {
+	color: #fff;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.amb-footer__note {
+	margin: 4px 0 0;
+	font-size: 13px;
+	color: #9fb9b5;
+}
+
+.amb-footer__legal {
+	padding-top: 22px;
+	font-size: 13px;
+	color: #9fb9b5;
+}
+
+.amb-footer__legal-line {
+	margin: 0 0 6px;
+}
+
+.amb-footer__warning {
+	margin: 0 0 18px;
+	color: #e6b3b8;
+}
+
+.amb-footer__bottom {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	color: #8aa5a1;
+}
+
+.amb-footer__bottom a {
+	color: #b9cfcc;
+	text-decoration: none;
+}
+
+.amb-footer__bottom a:hover {
+	color: #fff;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+@media (max-width: 1024px) {
+	.amb-footer__grid {
+		grid-template-columns: 1fr 1fr;
+		gap: 32px;
+	}
+}
+
+@media (max-width: 640px) {
+	.amb-footer {
+		margin-top: 40px;
+		padding-top: 40px;
+	}
+
+	.amb-footer__grid {
+		grid-template-columns: 1fr;
+		gap: 26px;
+		padding-bottom: 26px;
+	}
+
+	.amb-footer__about {
+		max-width: none;
+	}
+
+	.amb-footer__bottom {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.amb-header *,
+	.amb-nav,
+	.amb-footer * {
+		transition: none !important;
+	}
+}
+
+/* ---------------------------------------------------------------------
+ * Сообщение под формой заявки
+ * ------------------------------------------------------------------ */
+
+.amb-form-msg {
+	margin: 12px 0 0;
+	padding: 12px 14px;
+	border-radius: 10px;
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.amb-form-msg.is-ok {
+	background: #e8f4ec;
+	color: #1c6b3a;
+}
+
+.amb-form-msg.is-error {
+	background: #fdecee;
+	color: #a8071c;
+}
+
+.consult__button[disabled] {
+	opacity: .7;
+	cursor: default;
+}
+
+/* ---------------------------------------------------------------------
+ * Мобильная панель звонка
+ * ------------------------------------------------------------------ */
+
+.amb-bar {
+	display: none;
+}
+
+@media (max-width: 1024px) {
+	body {
+		padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+	}
+
+	.amb-bar {
+		display: grid;
+		grid-template-columns: 1fr 1.15fr;
+		gap: 10px;
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 890;
+		padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+		background: rgba(255, 255, 255, .97);
+		border-top: 1px solid var(--amb-line);
+		box-shadow: 0 -6px 24px rgba(25, 62, 59, .10);
+		backdrop-filter: blur(8px);
+	}
+
+	.amb-bar__btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 46px;
+		padding: 0 12px;
+		border: 0;
+		border-radius: 10px;
+		font: inherit;
+		font-size: 15px;
+		font-weight: 600;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.amb-bar__btn--call {
+		background: var(--amb-soft);
+		color: var(--amb-teal-deep);
+	}
+
+	.amb-bar__btn--order {
+		background: var(--amb-red);
+		color: #fff;
+		box-shadow: 0 6px 18px rgba(200, 0, 24, .22);
+	}
+}
+
+/* ---------------------------------------------------------------------
+ * Модальное окно заявки
+ * ------------------------------------------------------------------ */
+
+.amb-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 980;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 18px;
+}
+
+.amb-modal[hidden] {
+	display: none;
+}
+
+.amb-modal__overlay {
+	position: absolute;
+	inset: 0;
+	background: rgba(12, 34, 32, .55);
+	backdrop-filter: blur(3px);
+}
+
+.amb-modal__dialog {
+	position: relative;
+	z-index: 1;
+	width: min(100%, 430px);
+	max-height: calc(100vh - 36px);
+	overflow-y: auto;
+	padding: 30px 30px 24px;
+	border-radius: 16px;
+	background: #fff;
+	box-shadow: 0 24px 70px rgba(9, 30, 28, .35);
+	animation: amb-modal-in .18s ease-out;
+}
+
+@keyframes amb-modal-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(.99);
+	}
+}
+
+body.amb-modal-open {
+	overflow: hidden;
+}
+
+.amb-modal__close {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--amb-surface);
+	color: var(--amb-muted);
+	cursor: pointer;
+}
+
+.amb-modal__close:hover {
+	background: var(--amb-soft);
+	color: var(--amb-ink);
+}
+
+.amb-modal__kicker {
+	margin: 0 0 6px;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: var(--amb-red);
+}
+
+.amb-modal__title {
+	margin: 0 0 8px;
+	font-size: 23px;
+	line-height: 1.25;
+	color: var(--amb-ink);
+}
+
+.amb-modal__subtitle {
+	margin: 0 0 18px;
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--amb-muted);
+}
+
+.amb-modal__label {
+	display: block;
+	margin-bottom: 6px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--amb-muted);
+}
+
+.amb-modal__input {
+	display: block;
+	width: 100%;
+	min-height: 50px;
+	padding: 0 16px;
+	border: 1.5px solid var(--amb-line);
+	border-radius: 10px;
+	font: inherit;
+	font-size: 17px;
+	color: var(--amb-ink);
+	background: #fff;
+}
+
+.amb-modal__input:focus {
+	outline: none;
+	border-color: var(--amb-teal);
+	box-shadow: 0 0 0 3px rgba(22, 109, 109, .12);
+}
+
+.amb-modal__submit {
+	width: 100%;
+	margin-top: 12px;
+	min-height: 50px;
+	font-size: 16px;
+}
+
+.amb-modal__politic {
+	margin: 10px 0 0;
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--amb-muted);
+}
+
+.amb-modal__politic a {
+	color: var(--amb-teal);
+}
+
+.amb-modal__phones {
+	margin: 16px 0 0;
+	padding-top: 14px;
+	border-top: 1px solid var(--amb-line);
+	font-size: 14px;
+	color: var(--amb-muted);
+}
+
+.amb-modal__phones a {
+	font-weight: 700;
+	color: var(--amb-ink);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+	.amb-modal {
+		padding: 0;
+		align-items: flex-end;
+	}
+
+	.amb-modal__dialog {
+		width: 100%;
+		max-height: 92vh;
+		border-radius: 16px 16px 0 0;
+		padding: 26px 20px 20px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.amb-modal__dialog {
+		animation: none;
+	}
+}
+
+/* ---------------------------------------------------------------------
+ * Карточка «Статья проверена врачом»
+ *
+ * В CSS референса стили карточки привязаны к секции .content-table.
+ * На части страниц (лечение наркомании, психиатрия, о клинике, врачи)
+ * блок стоит вне неё — без этих правил фото врача растягивалось на всю
+ * ширину и обрезалось. Значения повторяют референс.
+ * ------------------------------------------------------------------ */
+
+/* Карточка стоит прямо в <article>, вне контейнера .content —
+   без ограничения ширины она растягивалась на весь экран. */
+.table__author-wrap_page {
+	max-width: 1320px;
+	margin: 0 auto 24px;
+	padding: 0 12px;
+	background-color: transparent;
+	border-radius: 0;
+}
+
+.table__author-wrap_page .author {
+	display: block;
+	padding: 24px;
+	border-radius: 8px;
+	background-color: #fff;
+	box-shadow: 0 4px 18px rgba(0, 0, 0, .06);
+}
+
+.table__author-wrap .author__top {
+	display: flex;
+	justify-content: space-between;
+	padding-bottom: 8px;
+	border-bottom: 1px solid rgba(0, 0, 0, .1);
+	margin-bottom: 10px;
+}
+
+.table__author-wrap .author__top p {
+	font-size: 14px;
+	color: #545454;
+	margin: 0;
+}
+
+.table__author-wrap .author__top p.author__date {
+	color: rgba(0, 0, 0, .3);
+}
+
+.table__author-wrap .author__inner {
+	display: flex;
+	gap: 15px;
+	align-items: flex-start;
+}
+
+.table__author-wrap .author__photo {
+	display: block;
+	flex: 0 0 auto;
+	width: 80px;
+	height: 108px;
+	overflow: hidden;
+	border-radius: 6px;
+}
+
+.table__author-wrap .author__photo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 18%;
+}
+
+.table__author-wrap .author__info {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	min-width: 0;
+}
+
+.table__author-wrap .author__name {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.25;
+	color: #000;
+}
+
+.table__author-wrap .author__spec {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.35;
+	color: #545454;
+}
+
+@media (max-width: 560px) {
+	.table__author-wrap .author__inner {
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+	}
+
+	.table__author-wrap .author__info {
+		align-items: center;
+	}
+}
+
+/* ---------------------------------------------------------------------
+ * Слайдеры: карточки одинаковой высоты, стрелки и отключённое состояние
+ * ------------------------------------------------------------------ */
+
+.swiper {
+	overflow: hidden;
+}
+
+.doctors__slider .swiper-wrapper,
+.reviews__inner .swiper-wrapper,
+.advantages__inner,
+.s-facts-block__swiper .swiper-wrapper,
+.license__inner .swiper-wrapper {
+	align-items: stretch;
+}
+
+.doctors__slider .swiper-slide,
+.reviews__inner .swiper-slide {
+	height: auto;
+}
+
+.doctors__slider .doctors__photo {
+	height: 200px;
+	overflow: hidden;
+}
+
+.doctors__slider .doctors__photo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.nav-btn.swiper-button-disabled {
+	opacity: .3;
+	pointer-events: none;
+}
+
+.license__block-view.active {
+	max-height: 700px;
+}
+
+.swiper-pagination-bullet-active {
+	background: var(--amb-teal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.swiper-wrapper {
+		transition: none !important;
+	}
+}
+
+/* Иконка рядом с «Сертификаты»: в референсе у неё нет размеров,
+   а глобальное правило img{width:100%} растягивало её на всю строку. */
+.license__btn-view span {
+	display: inline-flex;
+	align-items: center;
+}
+
+.license__btn-view span img {
+	display: block;
+	width: 16px;
+	height: 16px;
+	object-fit: contain;
+}
+
+/* Подзаголовки внутри статей: в референсе у h3 нет размера,
+   а тексты с сайта разбиты на смысловые подразделы. */
+.text-block h3 {
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.25;
+	color: #000;
+	margin-top: 28px;
+	margin-bottom: 16px;
+}
+
+@media (max-width: 768px) {
+	.text-block h3 {
+		font-size: 21px;
+	}
+}
+
+/* ---------------------------------------------------------------------
+ * Ответы в аккордеонах: текст должен идти обычной строкой
+ *
+ * В референсе .details__list/.faq__list — flex-колонки, а ответы лежат
+ * рядом с обёрткой вопроса. При включённом переносе слов внутри такого
+ * контейнера блок ответа сжимался до ширины одного символа и текст
+ * выстраивался в столбик. Фиксируем ширину и обычный перенос.
+ * ------------------------------------------------------------------ */
+
+.details__answer,
+.faq__answer,
+.details__answer-inner,
+.faq__answer-inner {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+
+.details__answer-inner p,
+.faq__answer-inner p {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	word-break: normal;
+	overflow-wrap: break-word;
+	hyphens: none;
+}
+
+.details__answer-inner p:last-child,
+.faq__answer-inner p:last-child {
+	margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------------
+ * Карточки врачей в слайдере: одинаковая высота и кнопка внизу
+ * ------------------------------------------------------------------ */
+
+.doctors__slider .swiper-wrapper {
+	align-items: stretch;
+}
+
+.doctors__slider .swiper-slide {
+	display: flex;
+	height: auto;
+}
+
+.doctors__slider .doctors__card {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+
+.doctors__slider .doctors__photo {
+	overflow: hidden;
+}
+
+.doctors__slider .doctors__info {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	padding-bottom: 0;
+}
+
+.doctors__slider .doctors__name {
+	font-size: 20px;
+	line-height: 1.3;
+	margin-bottom: 9px;
+}
+
+.doctors__slider .doctors__spec {
+	margin-bottom: 12px;
+}
+
+.doctors__slider .doctors__button {
+	margin-top: auto;
+	text-align: center;
+}
+
+@media (max-width: 640px) {
+	.doctors__slider .doctors__name {
+		font-size: 18px;
+	}
+}
+
+/* Списки аккордеонов — обычный блочный поток: во flex-контейнере блок
+   ответа мог сжаться до ширины одного символа. */
+.details__list,
+.faq__list {
+	display: block;
+}
+
+.details__list > li,
+.faq__list > li {
+	display: block;
+	width: 100%;
+}
+
+.details__list > li + li {
+	margin-top: 18px;
+}
+
+.faq__list > li + li {
+	margin-top: 32px;
+}

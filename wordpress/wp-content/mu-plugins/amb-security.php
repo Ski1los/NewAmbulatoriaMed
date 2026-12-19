@@ -18,8 +18,29 @@ add_action( 'send_headers', function () {
 	header( 'Referrer-Policy: strict-origin-when-cross-origin' );
 	header( 'X-Permitted-Cross-Domain-Policies: none' );
 	header( 'Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()' );
-	if ( is_admin() ) {
-		header( 'X-Frame-Options: SAMEORIGIN' );
+	header( 'X-Frame-Options: SAMEORIGIN' );
+	header_remove( 'X-Powered-By' );
+
+	if ( is_ssl() ) {
+		header( 'Strict-Transport-Security: max-age=31536000; includeSubDomains' );
+	}
+
+	// Политика безопасности для посетителей: скрипты и стили — только свои
+	// (в разметке страниц есть inline-стили, поэтому 'unsafe-inline'),
+	// вставка сайта в чужие рамки запрещена, плагины и формы — свои.
+	if ( ! is_admin() ) {
+		header(
+			"Content-Security-Policy: default-src 'self'; "
+			. "img-src 'self' data:; "
+			. "style-src 'self' 'unsafe-inline'; "
+			. "script-src 'self' 'unsafe-inline'; "
+			. "font-src 'self' data:; "
+			. "connect-src 'self'; "
+			. "object-src 'none'; "
+			. "base-uri 'self'; "
+			. "form-action 'self'; "
+			. "frame-ancestors 'self'"
+		);
 	}
 } );
 
@@ -140,3 +161,54 @@ add_action( 'admin_bar_menu', function ( $bar ) {
 add_filter( 'wp_die_handler', function ( $handler ) {
 	return $handler;
 } );
+
+/* -------------------------------------------------------------------------
+ * 6. Pingback и служебные заголовки
+ * ---------------------------------------------------------------------- */
+// Pingback — классический вектор для перебора и SSRF, сайту он не нужен.
+add_filter( 'xmlrpc_methods', function ( $methods ) {
+	unset( $methods['pingback.ping'], $methods['pingback.extensions.getPingbacks'] );
+	return $methods;
+} );
+
+add_filter( 'wp_headers', function ( $headers ) {
+	unset( $headers['X-Pingback'] );
+	return $headers;
+} );
+
+// Убираем ссылки на REST и короткие ссылки из <head> — меньше подсказок сканерам.
+remove_action( 'wp_head', 'rest_output_link_wp_head', 10 );
+remove_action( 'template_redirect', 'rest_output_link_header', 11 );
+
+/* -------------------------------------------------------------------------
+ * 7. Заявки: не даём использовать REST как открытый релей
+ * ---------------------------------------------------------------------- */
+add_filter( 'rest_endpoints', function ( $endpoints ) {
+	if ( is_user_logged_in() ) {
+		return $endpoints;
+	}
+
+	// Анонимам оставляем только приём заявок и oEmbed (нужен ядру).
+	foreach ( array_keys( $endpoints ) as $route ) {
+		if ( 0 !== strpos( $route, '/amb/v1/lead' ) && 0 !== strpos( $route, '/oembed/' ) ) {
+			unset( $endpoints[ $route ] );
+		}
+	}
+
+	return $endpoints;
+}, 20 );
+
+/* -------------------------------------------------------------------------
+ * 8. Меньше поверхностей атаки: комментарии, регистрация, карта авторов
+ * ---------------------------------------------------------------------- */
+// Комментарии на сайте не используются: закрываем приём (спам и XSS-попытки).
+add_filter( 'comments_open', '__return_false', 20 );
+add_filter( 'pings_open', '__return_false', 20 );
+
+// Самостоятельная регистрация пользователей запрещена.
+add_filter( 'option_users_can_register', '__return_zero' );
+
+// Убираем «карту сайта» пользователей — она раскрывает логины.
+add_filter( 'wp_sitemaps_add_provider', function ( $provider, $name ) {
+	return 'users' === $name ? false : $provider;
+}, 10, 2 );

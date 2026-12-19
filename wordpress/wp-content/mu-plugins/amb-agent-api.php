@@ -14,7 +14,8 @@ add_action( 'rest_api_init', function () {
 	register_rest_route( 'amb/v1', '/health', array(
 		'methods'             => 'GET',
 		'permission_callback' => function () {
-			return current_user_can( 'edit_posts' );
+			// Диагностика раскрывает версии ядра/плагинов — только администратор.
+			return current_user_can( 'manage_options' );
 		},
 		'callback'            => function () {
 			global $wp_version, $wpdb;

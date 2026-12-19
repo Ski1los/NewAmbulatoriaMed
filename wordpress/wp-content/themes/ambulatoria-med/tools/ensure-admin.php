@@ -17,9 +17,21 @@ if ( 'production' === $environment && 'cli' !== PHP_SAPI ) {
 	return;
 }
 
-$login    = getenv( 'AMB_ADMIN_LOGIN' ) ?: 'ambadmin';
-$password = getenv( 'AMB_ADMIN_PASSWORD' ) ?: 'Ambulatoria-2026';
-$email    = getenv( 'AMB_ADMIN_EMAIL' ) ?: 'admin@ambulatoriamed.ru';
+$login = getenv( 'AMB_ADMIN_LOGIN' ) ?: 'ambadmin';
+$email = getenv( 'AMB_ADMIN_EMAIL' ) ?: 'admin@ambulatoriamed.ru';
+
+// Пароль не храним в коде: он задаётся переменной окружения, а если её нет —
+// генерируем случайный и печатаем один раз в консоль.
+$password = (string) getenv( 'AMB_ADMIN_PASSWORD' );
+
+if ( '' === $password ) {
+	if ( 'cli' !== PHP_SAPI ) {
+		return;
+	}
+
+	$password = wp_generate_password( 24, true, false );
+	fwrite( STDOUT, "Сгенерирован пароль администратора: {$password}\nСохраните его — больше он не покажется.\n" );
+}
 
 $user = get_user_by( 'login', $login );
 

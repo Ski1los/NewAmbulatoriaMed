@@ -66,6 +66,16 @@ if ( isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && 'https' === $_SERVER['HTTP_X
 // Принудительный https в админке и на фронте (после выпуска SSL).
 define( 'FORCE_SSL_ADMIN', true );
 
+// --- Безопасность ----------------------------------------------------------
+// Публичная страница восстановления базы (wp-admin/maint/repair.php) не нужна.
+define( 'WP_ALLOW_REPAIR', false );
+
+// Удаление картинок — только через корзину, чтобы не потерять файлы.
+define( 'MEDIA_TRASH', true );
+
+// Заголовки безопасности, лимит попыток входа, защита форм и REST —
+// в mu-plugin amb-security.php и в .htaccess (выкладываются автоматически).
+
 // --- Стандартный bootstrap -------------------------------------------------
 if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/' );

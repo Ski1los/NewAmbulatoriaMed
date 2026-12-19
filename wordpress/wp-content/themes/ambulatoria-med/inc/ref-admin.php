@@ -42,7 +42,10 @@ function amb_ref_meta_html( $post_id ) {
 function amb_ref_add_meta_box() {
 	$screen = get_current_screen();
 
-	if ( ! $screen || 'page' !== $screen->post_type ) {
+	// Разметка выводится на сайте без экранирования, поэтому доступ к ней
+	// даём только администратору: иначе редактор страницы мог бы внедрить
+	// произвольный скрипт (хранимая XSS для всех посетителей).
+	if ( ! $screen || 'page' !== $screen->post_type || ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
 
@@ -113,7 +116,7 @@ function amb_ref_save_meta( $post_id ) {
 		return;
 	}
 
-	if ( ! current_user_can( 'edit_post', $post_id ) || wp_is_post_revision( $post_id ) ) {
+	if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_post', $post_id ) || wp_is_post_revision( $post_id ) ) {
 		return;
 	}
 

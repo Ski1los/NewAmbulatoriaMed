@@ -13,7 +13,12 @@
 # Никакой индексации оглавлений каталогов
 Options -Indexes
 
-# Не отдавать наружу бэкапы и архивы, если они случайно окажутся здесь
-<FilesMatch "\.(sql|log|bak|old|zip|tar|gz)$">
+# Не отдавать наружу бэкапы, архивы и служебные файлы, если они окажутся здесь
+<FilesMatch "\.(sql|log|bak|old|zip|tar|gz|sh|ini|dist)$">
+	Require all denied
+</FilesMatch>
+
+# Файл с паролем приложения локального агента — только для PHP, не по HTTP
+<FilesMatch "^(amb-agent-credentials\.json|\.env.*|debug\.log)$">
 	Require all denied
 </FilesMatch>

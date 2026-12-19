@@ -176,6 +176,10 @@ jobs:
           echo "▸ deploy/wp-content.htaccess → ${FTP_PATH%/}/.htaccess"
           lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; put 'deploy/wp-content.htaccess' -o '${FTP_PATH%/}/.htaccess';"
 
+          # Запрет исполнения PHP в загрузках: wp-content/uploads/.htaccess
+          echo "▸ deploy/uploads.htaccess → ${FTP_PATH%/}/uploads/.htaccess"
+          lftp_retry "open -u '${FTP_USER}','${FTP_PASSWORD}' '${url}'; put 'deploy/uploads.htaccess' -o '${FTP_PATH%/}/uploads/.htaccess';" || echo "::warning::не удалось положить uploads/.htaccess — проверьте права на каталог загрузок"
+
           echo "✅ Выложено. Проверьте сайт и, если нужно, откройте"
           echo "   Инструменты → «Амбулатория: контент» → «Заполнить сайт»."
 

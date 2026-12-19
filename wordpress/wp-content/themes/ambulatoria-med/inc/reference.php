@@ -55,6 +55,11 @@ function amb_is_ref_page() {
  * @return string
  */
 function amb_ref_part( $name ) {
+	// Белый список: имя части приходит из кода, но не даём ему стать путём файла.
+	if ( ! in_array( (string) $name, array( 'header', 'footer' ), true ) ) {
+		return '';
+	}
+
 	$file = AMB_DIR . '/parts/ref/' . $name . '.html';
 
 	if ( ! file_exists( $file ) ) {
@@ -84,7 +89,10 @@ function amb_ref_content() {
 		return $content;
 	}
 
-	$file = AMB_DIR . '/content/ref/' . get_post_field( 'post_name' ) . '.html';
+	// sanitize_file_name убирает «../» и прочие символы пути: имя файла
+	// собирается из ярлыка записи и не должно выйти за пределы каталога темы.
+	$slug = sanitize_file_name( (string) get_post_field( 'post_name' ) );
+	$file = AMB_DIR . '/content/ref/' . $slug . '.html';
 
 	if ( file_exists( $file ) ) {
 		return (string) file_get_contents( $file );

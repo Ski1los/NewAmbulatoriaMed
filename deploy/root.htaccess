@@ -1,16 +1,54 @@
-# BEGIN WordPress
-# Корневой .htaccess сайта. Без него «красивые» адреса (/ceny/, /news/, …)
-# не доходят до WordPress и Jino отдаёт статическую страницу «404. Файл не найден».
-# Каноническое содержимое WordPress; выкладывается автоматически (deploy.yml).
+# Корневой .htaccess сайта.
+#
+# Две задачи:
+#   1. «Красивые» адреса (/ceny/, /news/, …) — канонический блок WordPress.
+#      Без него Jino отдаёт свою статическую страницу «404. Файл не найден».
+#   2. Базовая защита: без листинга каталогов, без доступа к wp-config.php,
+#      служебным и скрытым файлам, без перебора логинов через ?author=1.
+#
+# Файл выкладывается автоматически (deploy.yml), править на сервере не нужно.
 
-<IfModule mod_rewrite.c>
-RewriteEngine On
-RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-RewriteBase /
-RewriteRule ^index\.php$ - [L]
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule . /index.php [L]
+# --- Заголовки безопасности -------------------------------------------------
+<IfModule mod_headers.c>
+	Header always set X-Content-Type-Options "nosniff"
+	Header always set X-Frame-Options "SAMEORIGIN"
+	Header always set Referrer-Policy "strict-origin-when-cross-origin"
+	Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
+	# HSTS отправляем только по HTTPS (env=HTTPS выставляет mod_ssl).
+	Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+	Header always unset X-Powered-By
+	Header unset X-Powered-By
 </IfModule>
 
-# END WordPress
+# --- Листинг каталогов и подпись сервера ------------------------------------
+Options -Indexes
+ServerSignature Off
+
+# --- Служебные файлы: наружу не отдаём --------------------------------------
+<Files "wp-config.php">
+	Require all denied
+</Files>
+
+<FilesMatch "^(wp-config\.php|wp-config-sample\.php|readme\.html|readme\.txt|license\.txt|debug\.log|\.env|\.env\..*|xmlrpc\.php|\.htaccess\.prev)$">
+	Require all denied
+</FilesMatch>
+
+# --- Перезапись: защита + WordPress ----------------------------------------
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+
+	# Перебор логинов через ?author=N
+	RewriteCond %{QUERY_STRING} (^|&)author=[0-9]+(&|$) [NC]
+	RewriteRule ^ - [F]
+
+	# Скрытые каталоги и файлы (.git, .svn, .env и подобные)
+	RewriteRule (^|/)\.(git|svn|hg|env|htaccess\.prev) - [F,NC]
+
+	# --- Канонический блок WordPress ---
+	RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+	RewriteBase /
+	RewriteRule ^index\.php$ - [L]
+	RewriteCond %{REQUEST_FILENAME} !-f
+	RewriteCond %{REQUEST_FILENAME} !-d
+	RewriteRule . /index.php [L]
+</IfModule>

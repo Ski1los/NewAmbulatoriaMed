@@ -162,7 +162,10 @@
 			body: JSON.stringify({
 				phone: phone,
 				page: doc.title,
-				url: window.location.href
+				url: window.location.href,
+				// Подпись формы и поле-ловушка для ботов (проверяются на сервере).
+				token: window.ambLeadToken || '',
+				company: ''
 			})
 		}).then(function (response) {
 			return response.json().catch(function () { return {}; }).then(function (data) {

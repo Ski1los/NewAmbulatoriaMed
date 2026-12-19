@@ -101,6 +101,15 @@ function amb_private_app_password_login() {
 		return false;
 	}
 
+	// Ограничитель перебора: 10 неудачных попыток с адреса за 15 минут.
+	$ip    = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+	$key   = 'amb_private_fail_' . md5( $ip );
+	$fails = (int) get_transient( $key );
+
+	if ( $fails >= 10 ) {
+		return false;
+	}
+
 	$decoded = base64_decode( substr( $header, 6 ) );
 	if ( ! is_string( $decoded ) || false === strpos( $decoded, ':' ) ) {
 		return false;
@@ -116,8 +125,11 @@ function amb_private_app_password_login() {
 	$user = wp_authenticate_application_password( null, $login, $password );
 	if ( $user instanceof WP_User ) {
 		wp_set_current_user( $user->ID );
+		delete_transient( $key );
 		return true;
 	}
+
+	set_transient( $key, $fails + 1, 15 * MINUTE_IN_SECONDS );
 
 	return false;
 }

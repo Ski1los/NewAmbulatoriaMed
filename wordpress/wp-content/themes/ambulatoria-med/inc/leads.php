@@ -109,12 +109,72 @@ function amb_lead_phone( $raw ) {
 }
 
 /**
+ * Подпись формы: hash от секрета сайта и текущего часа.
+ *
+ * Токен анонимный (уходит в HTML), но он отсекает «слепые» POST-ы в REST:
+ * прислать заявку можно только со страницы сайта, а не сторонним скриптом.
+ * Живёт два часа, поэтому кеширование страниц его не ломает.
+ *
+ * @return string
+ */
+function amb_lead_token() {
+	return wp_hash( 'amb_lead|' . gmdate( 'YmdH' ) );
+}
+
+/**
+ * Проверка подписи формы (текущий час и шесть предыдущих — запас на кеш страниц).
+ *
+ * @param string $token Подпись из запроса.
+ * @return bool
+ */
+function amb_lead_token_valid( $token ) {
+	$token = (string) $token;
+
+	if ( '' === $token || ! is_string( $token ) ) {
+		return false;
+	}
+
+	for ( $shift = 0; $shift >= -6; $shift-- ) {
+		$stamp = gmdate( 'YmdH', time() + $shift * HOUR_IN_SECONDS );
+		if ( hash_equals( wp_hash( 'amb_lead|' . $stamp ), $token ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
  * REST-приёмник заявок.
  *
  * @param WP_REST_Request $request Запрос.
  * @return WP_REST_Response
  */
 function amb_lead_endpoint( WP_REST_Request $request ) {
+	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+
+	// 1. Подпись формы: без неё запрос не может прийти со страницы сайта.
+	if ( ! amb_lead_token_valid( (string) $request->get_param( 'token' ) ) ) {
+		return new WP_REST_Response(
+			array(
+				'ok'      => false,
+				'message' => 'Обновите страницу и отправьте заявку ещё раз.',
+			),
+			403
+		);
+	}
+
+	// 2. Скрытое поле-ловушка: человек его не видит и не заполняет.
+	if ( '' !== trim( (string) $request->get_param( 'company' ) ) ) {
+		return new WP_REST_Response(
+			array(
+				'ok'      => true,
+				'message' => 'Спасибо! Заявка принята — врач-нарколог перезвонит в течение 5 минут.',
+			),
+			200
+		);
+	}
+
 	$phone = amb_lead_phone( $request->get_param( 'phone' ) );
 
 	if ( strlen( $phone['digits'] ) < 10 ) {
@@ -127,12 +187,12 @@ function amb_lead_endpoint( WP_REST_Request $request ) {
 		);
 	}
 
-	// Мягкий ограничитель: не больше 10 заявок с одного адреса за 10 минут.
-	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	// 3. Ограничители: 5 заявок в 10 минут с одного адреса и не больше 60
+	// со всего сайта — чтобы форму не превратили в спам-канал.
 	$key = 'amb_lead_' . md5( $ip );
 	$hit = (int) get_transient( $key );
 
-	if ( $hit >= 10 ) {
+	if ( $hit >= 5 || (int) get_transient( 'amb_lead_all' ) >= 60 ) {
 		return new WP_REST_Response(
 			array(
 				'ok'      => false,
@@ -141,10 +201,25 @@ function amb_lead_endpoint( WP_REST_Request $request ) {
 			429
 		);
 	}
-	set_transient( $key, $hit + 1, 10 * MINUTE_IN_SECONDS );
 
-	$page = $request->get_param( 'page' );
-	$url  = $request->get_param( 'url' );
+	set_transient( $key, $hit + 1, 10 * MINUTE_IN_SECONDS );
+	set_transient( 'amb_lead_all', (int) get_transient( 'amb_lead_all' ) + 1, 10 * MINUTE_IN_SECONDS );
+
+	// 4. Одинаковый номер не сохраняем дважды за 5 минут (двойной клик, бот).
+	$phone_key = 'amb_lead_phone_' . md5( $phone['digits'] );
+	if ( get_transient( $phone_key ) ) {
+		return new WP_REST_Response(
+			array(
+				'ok'      => true,
+				'message' => 'Спасибо! Заявка уже принята — врач-нарколог перезвонит в течение 5 минут.',
+			),
+			200
+		);
+	}
+	set_transient( $phone_key, 1, 5 * MINUTE_IN_SECONDS );
+
+	$page = mb_substr( sanitize_text_field( (string) $request->get_param( 'page' ) ), 0, 120 );
+	$url  = mb_substr( esc_url_raw( (string) $request->get_param( 'url' ) ), 0, 300 );
 
 	$lead_id = wp_insert_post(
 		array(
@@ -207,9 +282,26 @@ function amb_register_lead_route() {
 			'callback'            => 'amb_lead_endpoint',
 			'permission_callback' => '__return_true',
 			'args'                => array(
-				'phone' => array( 'required' => true ),
-				'page'  => array( 'required' => false ),
-				'url'   => array( 'required' => false ),
+				'phone'   => array(
+					'required'          => true,
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'token'   => array(
+					'required'          => true,
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'company' => array(
+					'required'          => false,
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'page'    => array(
+					'required'          => false,
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'url'     => array(
+					'required'          => false,
+					'sanitize_callback' => 'esc_url_raw',
+				),
 			),
 		)
 	);
@@ -228,6 +320,7 @@ function amb_lead_config() {
 	?>
 	<script>
 		window.ambLeadApi = <?php echo wp_json_encode( esc_url_raw( rest_url( 'amb/v1/lead' ) ) ); ?>;
+		window.ambLeadToken = <?php echo wp_json_encode( amb_lead_token() ); ?>;
 	</script>
 	<?php
 }
